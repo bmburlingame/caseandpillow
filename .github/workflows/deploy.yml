@@ -1,0 +1,210 @@
+name: Deploy to AWS (ECS Fargate)
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+    inputs:
+      run_seed:
+        description: "Run explicit database seed (node scripts/seed.mjs) after migrations"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: caseandpillow-prod-deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY || 'caseandpillow-web' }}
+  ECS_CLUSTER: ${{ vars.ECS_CLUSTER || 'caseandpillow' }}
+  ECS_SERVICE: ${{ vars.ECS_SERVICE || 'caseandpillow-prod-web' }}
+  ECS_WEB_TASK_FAMILY: ${{ vars.ECS_WEB_TASK_FAMILY || 'caseandpillow-prod-web' }}
+  ECS_MIGRATION_TASK_FAMILY: ${{ vars.ECS_MIGRATION_TASK_FAMILY || 'caseandpillow-prod-migrations' }}
+  MIGRATION_LOG_GROUP: /ecs/caseandpillow/migrations
+
+jobs:
+  deploy:
+    name: Build, Migrate, and Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Docker image to ECR
+        id: build-image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Resolve ECS network configuration and register migration task definition
+        id: prepare-migration
+        env:
+          IMAGE_URI: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          NETWORK_CONFIG="$(aws ecs describe-services \
+            --cluster "$ECS_CLUSTER" \
+            --services "$ECS_SERVICE" \
+            --query 'services[0].networkConfiguration' \
+            --output json)"
+          echo "network_config=$NETWORK_CONFIG" >> "$GITHUB_OUTPUT"
+
+          MIGRATION_TD_JSON="$(aws ecs describe-task-definition \
+            --task-definition "$ECS_MIGRATION_TASK_FAMILY" \
+            --query 'taskDefinition' \
+            --output json | jq --arg img "$IMAGE_URI" '
+              del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
+              | .containerDefinitions[0].image = $img
+            ')"
+
+          MIGRATION_TD_ARN="$(aws ecs register-task-definition \
+            --cli-input-json "$MIGRATION_TD_JSON" \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)"
+          echo "migration_td_arn=$MIGRATION_TD_ARN" >> "$GITHUB_OUTPUT"
+
+      - name: Run database migrations (explicit release step)
+        env:
+          NETWORK_CONFIG: ${{ steps.prepare-migration.outputs.network_config }}
+          MIGRATION_TD_ARN: ${{ steps.prepare-migration.outputs.migration_td_arn }}
+        run: |
+          set -euo pipefail
+
+          TASK_ARN="$(aws ecs run-task \
+            --cluster "$ECS_CLUSTER" \
+            --launch-type FARGATE \
+            --task-definition "$MIGRATION_TD_ARN" \
+            --network-configuration "$NETWORK_CONFIG" \
+            --overrides '{"containerOverrides":[{"name":"migrate","command":["node","scripts/migrate.mjs"]}]}' \
+            --query 'tasks[0].taskArn' \
+            --output text)"
+
+          TASK_ID="${TASK_ARN##*/}"
+          echo "Waiting for migration task $TASK_ID to finish..."
+          aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$TASK_ARN"
+
+          TASK_DESC="$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TASK_ARN" --output json)"
+          EXIT_CODE="$(printf '%s' "$TASK_DESC" | jq -r '.tasks[0].containers[0].exitCode // "null"')"
+          STOPPED_REASON="$(printf '%s' "$TASK_DESC" | jq -r '.tasks[0].stoppedReason // ""')"
+
+          echo "Migration CloudWatch logs:"
+          aws logs get-log-events \
+            --log-group-name "$MIGRATION_LOG_GROUP" \
+            --log-stream-name "task/migrate/$TASK_ID" \
+            --query 'events[].message' \
+            --output text || true
+
+          if [ "$EXIT_CODE" != "0" ]; then
+            echo "::error::Database migration failed (exitCode=$EXIT_CODE, stoppedReason=$STOPPED_REASON)"
+            exit 1
+          fi
+          echo "Database migrations succeeded (exitCode=0)."
+
+      - name: Run explicit database seed (manual workflow_dispatch opt-in only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_seed == true }}
+        env:
+          NETWORK_CONFIG: ${{ steps.prepare-migration.outputs.network_config }}
+          MIGRATION_TD_ARN: ${{ steps.prepare-migration.outputs.migration_td_arn }}
+        run: |
+          set -euo pipefail
+
+          TASK_ARN="$(aws ecs run-task \
+            --cluster "$ECS_CLUSTER" \
+            --launch-type FARGATE \
+            --task-definition "$MIGRATION_TD_ARN" \
+            --network-configuration "$NETWORK_CONFIG" \
+            --overrides '{"containerOverrides":[{"name":"migrate","command":["node","scripts/seed.mjs"]}]}' \
+            --query 'tasks[0].taskArn' \
+            --output text)"
+
+          TASK_ID="${TASK_ARN##*/}"
+          echo "Waiting for explicit seed task $TASK_ID to finish..."
+          aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$TASK_ARN"
+
+          TASK_DESC="$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TASK_ARN" --output json)"
+          EXIT_CODE="$(printf '%s' "$TASK_DESC" | jq -r '.tasks[0].containers[0].exitCode // "null"')"
+          STOPPED_REASON="$(printf '%s' "$TASK_DESC" | jq -r '.tasks[0].stoppedReason // ""')"
+
+          echo "Seed CloudWatch logs:"
+          aws logs get-log-events \
+            --log-group-name "$MIGRATION_LOG_GROUP" \
+            --log-stream-name "task/migrate/$TASK_ID" \
+            --query 'events[].message' \
+            --output text || true
+
+          if [ "$EXIT_CODE" != "0" ]; then
+            echo "::error::Database seed failed (exitCode=$EXIT_CODE, stoppedReason=$STOPPED_REASON)"
+            exit 1
+          fi
+          echo "Explicit database seed succeeded (exitCode=0)."
+
+      - name: Register web task definition and update ECS service
+        env:
+          IMAGE_URI: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          WEB_TD_JSON="$(aws ecs describe-task-definition \
+            --task-definition "$ECS_WEB_TASK_FAMILY" \
+            --query 'taskDefinition' \
+            --output json | jq --arg img "$IMAGE_URI" '
+              del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
+              | .containerDefinitions[0].image = $img
+            ')"
+
+          WEB_TD_ARN="$(aws ecs register-task-definition \
+            --cli-input-json "$WEB_TD_JSON" \
+            --query 'taskDefinition.taskDefinitionArn' \
+            --output text)"
+
+          aws ecs update-service \
+            --cluster "$ECS_CLUSTER" \
+            --service "$ECS_SERVICE" \
+            --task-definition "$WEB_TD_ARN" \
+            --force-new-deployment >/dev/null
+
+          echo "Waiting for ECS service $ECS_SERVICE to stabilize..."
+          aws ecs wait services-stable \
+            --cluster "$ECS_CLUSTER" \
+            --services "$ECS_SERVICE"
+
+      - name: Smoke-check public /api/health endpoint
+        if: ${{ vars.APP_URL != '' }}
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -euo pipefail
+          curl -fsS "${APP_URL}/api/health"
+          echo

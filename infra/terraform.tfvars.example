@@ -1,0 +1,36 @@
+# Copy to terraform.tfvars (gitignored) and adjust as needed before applying.
+# Defaults are already tuned for a cost-efficient Case And Pillow deployment in us-east-1.
+
+project_name = "caseandpillow"
+environment  = "prod"
+aws_region   = "us-east-1"
+
+# Networking:
+# false (default) -> ECS in public subnets with SG locked to ALB-only, RDS in private subnets (~$54/mo total).
+# true            -> Adds a NAT Gateway so ECS also runs in private subnets (~$88/mo total).
+enable_nat_gateway = false
+
+# ECS Fargate sizing:
+ecs_cpu              = 512      # 0.5 vCPU
+ecs_memory           = 1024     # 1 GB RAM
+ecs_desired_count    = 1
+ecs_cpu_architecture = "X86_64" # Switch to "ARM64" (Graviton2) to save ~$3.60/mo
+
+# RDS PostgreSQL 16:
+db_instance_class          = "db.t4g.micro"
+db_allocated_storage       = 20
+db_backup_retention_period = 7
+db_deletion_protection     = false # Set true for long-lived production
+db_skip_final_snapshot     = true  # Set false for long-lived production
+
+# GitHub Actions OIDC:
+github_repo                 = "bmburlingame/caseandpillow"
+github_branch               = "main"
+enable_github_oidc          = true
+create_github_oidc_provider = true # Set false if token.actions.githubusercontent.com already exists in your AWS account
+
+# Optional custom domain (zero app code changes needed):
+# 1. Request & DNS-validate an ACM certificate in us-east-1.
+# 2. Uncomment both lines below, run `terraform apply`, and point DNS CNAME/ALIAS to cloudfront_domain_name.
+# custom_domain_name  = "shop.caseandpillow.com"
+# acm_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
