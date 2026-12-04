@@ -40,7 +40,7 @@ RUN npm run build
 # `.next/standalone/node_modules` so one-off migration/seed/admin tasks work
 # identically from the same runtime image even if Next.js output tracing omits
 # any CLI-only dependency.
-RUN node -e '
+RUN node <<'EOF'
 const fs = require("node:fs");
 const path = require("node:path");
 const srcRoot = "/app/node_modules";
@@ -68,7 +68,7 @@ function copyPkg(pkgName) {
 for (const pkg of ["pg", "bcryptjs"]) {
   copyPkg(pkg);
 }
-'
+EOF
 
 # -----------------------------------------------------------------------------
 # Stage 3: Minimal non-root production runtime image

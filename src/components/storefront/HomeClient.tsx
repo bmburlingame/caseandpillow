@@ -62,7 +62,7 @@ export function HomeClient() {
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
                 <Link
                   href="/starter-set"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-charcoal text-ivory font-medium text-sm tracking-wide hover:bg-olive-dark transition-colors shadow-xs"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-charcoal text-ivory font-medium text-sm tracking-wide hover:bg-olive-dark transition-colors shadow-sm"
                 >
                   <span>Build a starter set</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -113,7 +113,7 @@ export function HomeClient() {
                   sizes="(max-width: 1024px) 100vw, 58vw"
                   className="object-cover"
                 />
-                <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-ivory/92 backdrop-blur-md border border-sand/80 rounded-2xl px-4 py-3 max-w-sm">
+                <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-ivory/95 backdrop-blur-md border border-sand/90 rounded-2xl px-4 py-3 max-w-sm shadow-md">
                   <p className="text-[11px] uppercase tracking-[0.16em] text-olive font-semibold">
                     The Living Room Edit
                   </p>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { CartProvider } from "@/components/storefront/CartProvider";
 import "./globals.css";
 
 const cormorantGaramond = Cormorant_Garamond({
@@ -33,7 +34,7 @@ export default function RootLayout({
       className={`${cormorantGaramond.variable} ${plusJakartaSans.variable}`}
     >
       <body className="bg-ivory text-charcoal font-sans antialiased selection:bg-olive/20 overflow-x-clip">
-        {children}
+        <CartProvider>{children}</CartProvider>
       </body>
     </html>
   );

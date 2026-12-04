@@ -451,7 +451,7 @@ export function CartClient() {
           {canProceedToCheckout ? (
             <Link
               href="/checkout"
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-charcoal text-ivory text-sm font-medium hover:bg-olive-dark transition-colors shadow-xs"
+              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-charcoal text-ivory text-sm font-medium hover:bg-olive-dark transition-colors shadow-sm"
             >
               <span>Proceed to demo checkout</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

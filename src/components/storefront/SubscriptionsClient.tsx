@@ -333,7 +333,7 @@ export function SubscriptionsClient() {
             <button
               type="button"
               onClick={handleAddSubscription}
-              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-charcoal text-ivory text-sm font-medium hover:bg-olive-dark transition-colors shadow-xs"
+              className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-charcoal text-ivory text-sm font-medium hover:bg-olive-dark transition-colors shadow-sm"
             >
               <ShoppingBag className="w-4 h-4" aria-hidden="true" />
               <span>Add quarterly subscription to cart</span>

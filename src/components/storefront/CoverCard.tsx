@@ -14,11 +14,40 @@ interface CoverCardProps {
 }
 
 export function CoverCard({ cover, selectedInsertId }: CoverCardProps) {
-  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const defaultIdx = (() => {
+    if (selectedInsertId) {
+      const matchIdx = cover.variants.findIndex(
+        (v) =>
+          v.compatibleInsertVariantIds.includes(selectedInsertId) &&
+          v.availability !== "out_of_stock" &&
+          v.stockQuantity > 0
+      );
+      if (matchIdx >= 0) return matchIdx;
+      const anyMatchIdx = cover.variants.findIndex((v) =>
+        v.compatibleInsertVariantIds.includes(selectedInsertId)
+      );
+      if (anyMatchIdx >= 0) return anyMatchIdx;
+    }
+    const inStockIdx = cover.variants.findIndex(
+      (v) => v.availability !== "out_of_stock" && v.stockQuantity > 0
+    );
+    return inStockIdx >= 0 ? inStockIdx : 0;
+  })();
+
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(defaultIdx);
   const [showFabricCloseUp, setShowFabricCloseUp] = useState(false);
 
   const activeVariant =
     cover.variants[selectedVariantIdx] ?? cover.variants[0] ?? null;
+
+  const getVariantSizeHint = (variantId: string): string => {
+    const v = cover.variants.find((item) => item.id === variantId);
+    if (!v) return "";
+    const matched = cover.compatibleInserts
+      .filter((ins) => v.compatibleInsertVariantIds.includes(ins.id))
+      .map((ins) => ins.sizeLabel);
+    return matched.join(", ");
+  };
 
   const displayImage = showFabricCloseUp
     ? activeVariant?.fabricCloseUpUrl || cover.fabricImageUrl
@@ -55,13 +84,13 @@ export function CoverCard({ cover, selectedInsertId }: CoverCardProps) {
 
         {/* Top Badges */}
         <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2 pointer-events-none">
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium tracking-wide bg-ivory/95 text-charcoal border border-sand/90 backdrop-blur-xs">
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium tracking-wide bg-ivory/95 text-charcoal border border-sand/90 backdrop-blur-sm">
             Cover only
           </span>
           <AvailabilityBadge
             status={activeVariant?.availability ?? cover.availability}
             stockQuantity={activeVariant?.stockQuantity}
-            className="backdrop-blur-xs"
+            className="backdrop-blur-sm"
           />
         </div>
 
@@ -75,7 +104,7 @@ export function CoverCard({ cover, selectedInsertId }: CoverCardProps) {
               ? `Show room view for ${cover.name}`
               : `Inspect fabric close-up for ${cover.name}`
           }
-          className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-charcoal/85 text-ivory hover:bg-charcoal transition-colors backdrop-blur-xs"
+          className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-medium bg-charcoal/85 text-ivory hover:bg-charcoal transition-colors backdrop-blur-sm"
         >
           <Sparkles className="w-3 h-3" aria-hidden="true" />
           <span>{showFabricCloseUp ? "Pillow view" : "Fabric weave"}</span>
@@ -115,16 +144,18 @@ export function CoverCard({ cover, selectedInsertId }: CoverCardProps) {
               const soldOut =
                 variant.availability === "out_of_stock" ||
                 variant.stockQuantity <= 0;
+              const sizeHint = getVariantSizeHint(variant.id);
+              const label = sizeHint
+                ? `${variant.colorName} · ${sizeHint}`
+                : variant.colorName;
               return (
                 <button
                   key={variant.id}
                   type="button"
                   onClick={() => setSelectedVariantIdx(idx)}
-                  aria-label={`${variant.colorName}${
-                    soldOut ? " (Sold out)" : ""
-                  }`}
+                  aria-label={`${label}${soldOut ? " (Sold out)" : ""}`}
                   aria-pressed={selected}
-                  title={`${variant.colorName}${soldOut ? " — Sold out" : ""}`}
+                  title={`${label}${soldOut ? " — Sold out" : ""}`}
                   className={`relative w-6 h-6 rounded-full border transition-all ${
                     selected
                       ? "ring-2 ring-offset-2 ring-olive border-charcoal"
@@ -137,7 +168,7 @@ export function CoverCard({ cover, selectedInsertId }: CoverCardProps) {
                       aria-hidden="true"
                       className="absolute inset-0 flex items-center justify-center"
                     >
-                      <span className="w-full h-[1.5px] bg-ivory/90 rotate-45 block shadow-xs" />
+                      <span className="w-full h-[1.5px] bg-ivory/90 rotate-45 block shadow-sm" />
                     </span>
                   )}
                 </button>
@@ -146,6 +177,9 @@ export function CoverCard({ cover, selectedInsertId }: CoverCardProps) {
           </div>
           <span className="text-xs text-stone truncate">
             {activeVariant?.colorName}
+            {activeVariant && cover.variants.length > 1 && getVariantSizeHint(activeVariant.id)
+              ? ` · ${getVariantSizeHint(activeVariant.id)}`
+              : ""}
           </span>
         </div>
 

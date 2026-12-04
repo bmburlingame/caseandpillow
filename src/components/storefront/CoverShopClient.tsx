@@ -562,7 +562,7 @@ export function CoverShopClient() {
           className="fixed inset-0 z-50 lg:hidden flex justify-end"
         >
           <div
-            className="fixed inset-0 bg-charcoal/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-charcoal/45 backdrop-blur-sm"
             onClick={() => setMobileDrawerOpen(false)}
             aria-hidden="true"
           />

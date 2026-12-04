@@ -148,7 +148,7 @@ function StorefrontChrome({ children }: { children: React.ReactNode }) {
           className="fixed inset-0 z-50 lg:hidden flex"
         >
           <div
-            className="fixed inset-0 bg-charcoal/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-charcoal/40 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />

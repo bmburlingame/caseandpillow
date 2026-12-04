@@ -301,7 +301,7 @@ export function ManageSubscriptionsClient() {
             return (
               <article
                 key={sub.id}
-                className="bg-ivory border border-sand rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs"
+                className="bg-ivory border border-sand rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-sand pb-4">
                   <div className="space-y-1 min-w-0">

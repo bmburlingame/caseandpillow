@@ -50,11 +50,31 @@ export function CoverDetailClient({ slug }: { slug: string }) {
           setCover(null);
         } else {
           setCover(result);
+          let initialIdx = 0;
+          if (initialPairedInsert) {
+            const matchedIdx = result.variants.findIndex((v) =>
+              v.compatibleInsertVariantIds.includes(initialPairedInsert)
+            );
+            if (matchedIdx >= 0) {
+              initialIdx = matchedIdx;
+            }
+          } else {
+            const inStockIdx = result.variants.findIndex(
+              (v) => v.availability !== "out_of_stock" && v.stockQuantity > 0
+            );
+            if (inStockIdx >= 0) {
+              initialIdx = inStockIdx;
+            }
+          }
+          setSelectedVariantIdx(initialIdx);
+          const initialVariant = result.variants[initialIdx] ?? result.variants[0];
           const defaultCompat =
             initialPairedInsert &&
-            result.compatibleInserts.some((i) => i.id === initialPairedInsert)
+            initialVariant?.compatibleInsertVariantIds.includes(initialPairedInsert)
               ? initialPairedInsert
-              : result.compatibleInserts[0]?.id ?? "";
+              : initialVariant?.compatibleInsertVariantIds[0] ??
+                result.compatibleInserts[0]?.id ??
+                "";
           setPairedInsertId(defaultCompat);
         }
       } catch {
@@ -184,7 +204,7 @@ export function CoverDetailClient({ slug }: { slug: string }) {
               sizes="(max-width: 1024px) 100vw, 56vw"
               className="object-cover"
             />
-            <span className="absolute top-4 left-4 inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-ivory/95 text-charcoal border border-sand shadow-xs">
+            <span className="absolute top-4 left-4 inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-ivory/95 text-charcoal border border-sand shadow-sm">
               {activeImageMode === "room"
                 ? "Natural-light room view"
                 : "Macro fabric close-up"}
@@ -302,12 +322,15 @@ export function CoverDetailClient({ slug }: { slug: string }) {
             {cover.description}
           </p>
 
-          {/* Accessible Color Variant Selector */}
+          {/* Accessible Color & Size Variant Selector */}
           <fieldset className="space-y-2.5 pt-2 border-t border-sand">
             <legend className="text-xs font-semibold uppercase tracking-[0.16em] text-charcoal">
-              Color:{" "}
+              Option:{" "}
               <span className="font-normal normal-case tracking-normal text-stone">
                 {activeVariant.colorName}
+                {compatibleInsertsForVariant.length > 0
+                  ? ` · ${compatibleInsertsForVariant.map((i) => i.sizeLabel).join(", ")}`
+                  : ""}
               </span>
             </legend>
             <div className="flex flex-wrap items-center gap-2.5">
@@ -316,6 +339,15 @@ export function CoverDetailClient({ slug }: { slug: string }) {
                 const soldOut =
                   variant.stockQuantity <= 0 ||
                   variant.availability === "out_of_stock";
+                const variantSizes = cover.compatibleInserts
+                  .filter((ins) =>
+                    variant.compatibleInsertVariantIds.includes(ins.id)
+                  )
+                  .map((ins) => ins.sizeLabel)
+                  .join(", ");
+                const buttonLabel = variantSizes
+                  ? `${variant.colorName} · ${variantSizes}`
+                  : variant.colorName;
                 return (
                   <button
                     key={variant.id}
@@ -324,7 +356,7 @@ export function CoverDetailClient({ slug }: { slug: string }) {
                       setSelectedVariantIdx(idx);
                       setQuantity(1);
                     }}
-                    aria-label={`${variant.colorName}${
+                    aria-label={`${buttonLabel}${
                       soldOut ? " (Sold out)" : ""
                     }`}
                     aria-pressed={selected}
@@ -346,7 +378,7 @@ export function CoverDetailClient({ slug }: { slug: string }) {
                       )}
                     </span>
                     <span>
-                      {variant.colorName}
+                      {buttonLabel}
                       {soldOut ? " (Sold out)" : ""}
                     </span>
                   </button>
@@ -455,7 +487,7 @@ export function CoverDetailClient({ slug }: { slug: string }) {
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-charcoal text-ivory text-sm font-medium hover:bg-olive-dark transition-colors shadow-xs"
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-charcoal text-ivory text-sm font-medium hover:bg-olive-dark transition-colors shadow-sm"
                 >
                   <ShoppingBag className="w-4 h-4" aria-hidden="true" />
                   <span>

@@ -407,7 +407,7 @@ export function StarterSetBuilder() {
                     onClick={() => handleSelectInsert(insert.id)}
                     className={`text-left rounded-2xl border p-3.5 transition-all flex flex-col gap-3 ${
                       isSelected
-                        ? "border-olive ring-2 ring-olive/30 bg-linen/70 shadow-xs"
+                        ? "border-olive ring-2 ring-olive/30 bg-linen/70 shadow-sm"
                         : "border-sand bg-ivory hover:border-olive/50"
                     }`}
                   >
@@ -420,7 +420,7 @@ export function StarterSetBuilder() {
                         className="object-cover"
                       />
                       {isSelected && (
-                        <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-olive text-ivory flex items-center justify-center shadow-xs">
+                        <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-olive text-ivory flex items-center justify-center shadow-sm">
                           <Check className="w-3.5 h-3.5" aria-hidden="true" />
                         </span>
                       )}
