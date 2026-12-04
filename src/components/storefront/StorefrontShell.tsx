@@ -2,9 +2,17 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Menu, ShoppingBag, X, CheckCircle2, ArrowRight } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Menu,
+  ShoppingBag,
+  Sparkles,
+  X,
+  CheckCircle2,
+  ArrowRight,
+} from "lucide-react";
 import { CartProvider, useCart } from "./CartProvider";
+import { StylistSearchBar } from "./StylistSearchBar";
 
 const NAV_LINKS = [
   { href: "/starter-set", label: "Starter Set" },
@@ -23,8 +31,10 @@ export function StorefrontShell({ children }: { children: React.ReactNode }) {
 
 function StorefrontChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { lines, summary, toastMessage, dismissToast } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [stylistOpen, setStylistOpen] = useState(false);
 
   const badgeCount =
     summary.itemCount > 0
@@ -33,18 +43,25 @@ function StorefrontChrome({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setStylistOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!mobileMenuOpen) return;
+    if (!mobileMenuOpen && !stylistOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setMobileMenuOpen(false);
+        setStylistOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, stylistOpen]);
+
+  const handleHeaderStylistSearch = (query: string) => {
+    setStylistOpen(false);
+    router.push(`/covers?aiQuery=${encodeURIComponent(query)}`);
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-ivory text-charcoal overflow-x-clip">
@@ -83,7 +100,7 @@ function StorefrontChrome({ children }: { children: React.ReactNode }) {
           {/* Brand Wordmark */}
           <Link
             href="/"
-            className="font-serif text-xl sm:text-2xl tracking-[0.06em] font-medium text-charcoal hover:text-olive transition-colors whitespace-nowrap"
+            className="font-serif text-lg sm:text-2xl tracking-[0.06em] font-medium text-charcoal hover:text-olive transition-colors whitespace-nowrap min-w-0 truncate"
           >
             Case &amp; Pillow
           </Link>
@@ -113,14 +130,39 @@ function StorefrontChrome({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Right Action: Cart */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Right Actions: AI Stylist & Cart */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setStylistOpen((prev) => !prev)}
+              aria-expanded={stylistOpen}
+              aria-controls="header-ai-stylist-panel"
+              aria-label={
+                stylistOpen ? "Close AI Stylist search" : "Open AI Stylist search"
+              }
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-full border text-sm transition-colors ${
+                stylistOpen
+                  ? "bg-olive text-ivory border-olive font-medium"
+                  : "bg-ivory text-charcoal border-sand hover:border-olive/60 hover:bg-linen"
+              }`}
+            >
+              <Sparkles
+                className={`w-4 h-4 shrink-0 ${
+                  stylistOpen ? "text-ivory" : "text-olive"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline font-medium whitespace-nowrap">
+                AI Stylist
+              </span>
+            </button>
+
             <Link
               href="/cart"
               aria-label={`Shopping bag with ${badgeCount} ${
                 badgeCount === 1 ? "item" : "items"
               }`}
-              className="relative inline-flex items-center gap-2 px-3 py-2 rounded-full border border-sand bg-linen/70 hover:bg-linen hover:border-olive/50 text-charcoal transition-colors text-sm"
+              className="relative inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 rounded-full border border-sand bg-linen/70 hover:bg-linen hover:border-olive/50 text-charcoal transition-colors text-sm"
             >
               <ShoppingBag className="w-4 h-4 text-charcoal" aria-hidden="true" />
               <span className="hidden sm:inline font-medium">Bag</span>
@@ -136,6 +178,40 @@ function StorefrontChrome({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
         </div>
+
+        {/* Inline Slide-Down AI Stylist Search Bar */}
+        {stylistOpen && (
+          <div
+            id="header-ai-stylist-panel"
+            role="region"
+            aria-label="AI Stylist search"
+            className="border-t border-sand bg-linen/95 backdrop-blur-md"
+          >
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-olive-dark flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>AI Stylist &middot; Filter the catalog by mood or season</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setStylistOpen(false)}
+                  aria-label="Close AI Stylist panel"
+                  className="p-1 text-stone hover:text-charcoal rounded"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+              <StylistSearchBar
+                variant="header"
+                autoFocus
+                showExamplePills
+                idPrefix="header-stylist"
+                onSearch={handleHeaderStylistSearch}
+              />
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Mobile Navigation Drawer */}
@@ -202,7 +278,21 @@ function StorefrontChrome({ children }: { children: React.ReactNode }) {
                   </Link>
                 );
               })}
-              <div className="pt-4 mt-4 border-t border-sand">
+              <div className="pt-4 mt-4 border-t border-sand space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setStylistOpen(true);
+                  }}
+                  className="w-full flex items-center justify-between py-3 px-3 rounded-lg bg-olive-muted/80 text-olive-dark text-sm font-medium hover:bg-olive-muted transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" aria-hidden="true" />
+                    <span>Ask AI Stylist</span>
+                  </span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
                 <Link
                   href="/cart"
                   className="flex items-center justify-between py-3 px-3 rounded-lg bg-charcoal text-ivory text-sm font-medium"

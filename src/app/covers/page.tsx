@@ -6,7 +6,7 @@ import { CoverShopClient } from "@/components/storefront/CoverShopClient";
 export const metadata: Metadata = {
   title: "Shop Seasonal Covers — Case & Pillow",
   description:
-    "Browse interchangeable throw pillow covers filtered by compatible insert size, season, color, and natural fiber material.",
+    "Browse interchangeable throw pillow covers with our built-in AI Stylist filter, or refine by compatible insert size, season, color, and natural fiber material.",
 };
 
 export default function CoversPage() {

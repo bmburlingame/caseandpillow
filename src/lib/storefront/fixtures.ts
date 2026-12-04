@@ -13,6 +13,11 @@ import type {
   DemoSubscription,
   InsertVariant,
   SeasonalCollection,
+  SeasonSlug,
+  StylistAppliedFilters,
+  StylistMatchReason,
+  StylistSearchRequest,
+  StylistSearchResponse,
   SubscriptionActionRequest,
   SubscriptionPlan,
   ValidatedCartLine,
@@ -1323,3 +1328,258 @@ export function fixturePatchSubscription(
   writeFixtureSubscriptions(nextAll);
   return updated;
 }
+
+export function fixtureStylistSearch(
+  request: StylistSearchRequest
+): StylistSearchResponse {
+  const query = request.query.trim();
+  const q = query.toLowerCase().replace(/×/g, "x");
+  const appliedFilters: StylistAppliedFilters = {};
+
+  const insertIds: string[] = [];
+  if (/\b18\b|18x18/.test(q)) insertIds.push("ins-18-square");
+  if (/\b20\b|20x20/.test(q)) insertIds.push("ins-20-square");
+  if (/lumbar|14x22|rectangular|long/.test(q)) insertIds.push("ins-14x22-lumbar");
+  if (
+    insertIds.length === 0 &&
+    request.currentInsertVariantId &&
+    FIXTURE_INSERTS.some((i) => i.id === request.currentInsertVariantId)
+  ) {
+    insertIds.push(request.currentInsertVariantId);
+  }
+  if (insertIds.length > 0) appliedFilters.insertVariantIds = insertIds;
+
+  const priceMatch = q.match(/(?:under|below|less than|max)\s*\$?\s*(\d{1,3})/);
+  const maxPriceCents = priceMatch?.[1]
+    ? Number.parseInt(priceMatch[1], 10) * 100
+    : /budget|affordable/.test(q)
+    ? 5500
+    : undefined;
+  if (maxPriceCents !== undefined) appliedFilters.maxPriceCents = maxPriceCents;
+
+  const isChristmas = /christmas|xmas|holiday|festive|yuletide|noel/.test(q);
+  const isSummer = /summer|beach|coastal|airy|bright|sunlit|mediterranean/.test(q);
+  const isSpring = /spring|garden|botanical|pastel|fresh|easter/.test(q);
+  const isFall = /fall|autumn|thanksgiving|harvest|earthy|spice/.test(q);
+  const isWinter = /winter|hygge|snow|cabin|lodge|fireside|cozy/.test(q);
+  const isMinimal = /minimal|neutral|calm|japandi|cream|white|ivory|beige/.test(q);
+
+  const presetOrder: Record<string, { score: number; reason: string }> = {};
+  let vibeTitle = "Curated Stylist Edit";
+  let summary = `Filtered the collection down to covers aligned with "${query}".`;
+  let suggestedRefinements = [
+    "Christmas theme",
+    "Summer vibes",
+    "Cozy fall cabin",
+    "Minimalist neutrals",
+  ];
+
+  if (isChristmas) {
+    vibeTitle = "Festive Holiday Edit";
+    summary =
+      "Curated for a Christmas theme: deep evergreen moss velvet, snowy winter ivory bouclé, warm hearth terracotta-red accents, and golden ochre velvet.";
+    appliedFilters.seasons = ["winter", "fall"];
+    Object.assign(presetOrder, {
+      "forest-moss-velvet": {
+        score: 98,
+        reason: "Deep woodland evergreen velvet brings timeless holiday richness.",
+      },
+      "alpine-ivory-boucle": {
+        score: 94,
+        reason: "Snow-white chunky winter bouclé evokes frosted holiday mornings.",
+      },
+      "sunbaked-terracotta-linen": {
+        score: 90,
+        reason: "Warm hearth terracotta offers an editorial take on holiday red.",
+      },
+      "canyon-boucle-lumbar": {
+        score: 88,
+        reason: "Rust-terracotta looped bouclé adds sculptural festive warmth.",
+      },
+      "spiced-ochre-velvet": {
+        score: 84,
+        reason: "Matte golden-ochre velvet catches warm candlelight and tree glow.",
+      },
+    });
+    suggestedRefinements = [
+      'Christmas theme 20" × 20"',
+      "Festive plush velvet & bouclé",
+      "Cozy winter cabin",
+      "Minimalist neutrals",
+    ];
+  } else if (isSummer) {
+    vibeTitle = "Sunlit Summer Edit";
+    summary =
+      "Curated for summer vibes: breezy chambray stripes, sun-warmed terracotta linen, crisp ivory matelassé, and breathable organic cotton.";
+    appliedFilters.seasons = ["summer"];
+    Object.assign(presetOrder, {
+      "coastal-stripe-linen": {
+        score: 98,
+        reason: "Yarn-dyed chambray stripes bring breezy coastal polish.",
+      },
+      "sunbaked-terracotta-linen": {
+        score: 94,
+        reason: "Sun-warmed terracotta flax channels effortless Mediterranean warmth.",
+      },
+      "ivory-matelasse-weave": {
+        score: 90,
+        reason: "Crisp architectural cotton matelassé keeps bright rooms cool.",
+      },
+      "oatmeal-slub-cotton": {
+        score: 84,
+        reason: "Breathable organic slub cotton layers as a sunlit neutral base.",
+      },
+    });
+  } else if (isSpring) {
+    vibeTitle = "Fresh Spring Atelier Edit";
+    summary =
+      "Curated for spring: botanical sage Belgian linen, airy blush-clay cotton gauze, and warm organic oatmeal cotton.";
+    appliedFilters.seasons = ["spring"];
+    Object.assign(presetOrder, {
+      "meadow-washed-linen": {
+        score: 98,
+        reason: "Stonewashed sage-olive Belgian flax brings fresh botanical calm.",
+      },
+      "blush-clay-gauze": {
+        score: 94,
+        reason: "Airy double-weave cotton gauze adds delicate spring clay warmth.",
+      },
+      "oatmeal-slub-cotton": {
+        score: 90,
+        reason: "Light organic slub cotton brightens rooms after winter.",
+      },
+    });
+  } else if (isFall) {
+    vibeTitle = "Warm Fall Hearth Edit";
+    summary =
+      "Curated for autumn warmth: brushed olive herringbone wool, matte spiced-ochre velvet, rust bouclé, and espresso corduroy.";
+    appliedFilters.seasons = ["fall"];
+    Object.assign(presetOrder, {
+      "olive-herringbone-wool": {
+        score: 98,
+        reason: "Brushed wool-blend chevron adds tailored autumn warmth.",
+      },
+      "spiced-ochre-velvet": {
+        score: 95,
+        reason: "Warm amber-ochre cotton velvet glows in golden autumn light.",
+      },
+      "canyon-boucle-lumbar": {
+        score: 92,
+        reason: "Rust-terracotta looped bouclé delivers sculptural harvest texture.",
+      },
+      "espresso-ribbed-corduroy": {
+        score: 86,
+        reason: "Wide-wale espresso corduroy grounds earthy fall palettes.",
+      },
+    });
+  } else if (isWinter) {
+    vibeTitle = "Winter Sanctuary Edit";
+    summary =
+      "Curated for cozy winter comfort: chunky ivory bouclé, deep moss velvet, wide-wale espresso corduroy, and brushed wool.";
+    appliedFilters.seasons = ["winter"];
+    Object.assign(presetOrder, {
+      "alpine-ivory-boucle": {
+        score: 98,
+        reason: "Chunky snow-ivory bouclé wraps the room in tactile warmth.",
+      },
+      "forest-moss-velvet": {
+        score: 94,
+        reason: "Plush 420gsm deep-moss velvet grounds winter seating.",
+      },
+      "espresso-ribbed-corduroy": {
+        score: 90,
+        reason: "Wide-wale espresso corduroy adds fireside cabin rhythm.",
+      },
+      "olive-herringbone-wool": {
+        score: 85,
+        reason: "Brushed merino-blend wool brings tailored cold-weather softness.",
+      },
+    });
+  } else if (isMinimal) {
+    vibeTitle = "Calm Minimalist Neutral Edit";
+    summary =
+      "Curated for calm minimalist rooms: organic warm oatmeal cotton, crisp ivory matelassé, and winter-ivory bouclé.";
+    appliedFilters.seasons = ["spring", "summer", "winter"] as SeasonSlug[];
+    Object.assign(presetOrder, {
+      "oatmeal-slub-cotton": {
+        score: 98,
+        reason: "Artisanal warm oatmeal cotton creates a serene neutral foundation.",
+      },
+      "ivory-matelasse-weave": {
+        score: 94,
+        reason: "Architectural ivory matelassé adds subtle tone-on-tone texture.",
+      },
+      "alpine-ivory-boucle": {
+        score: 90,
+        reason: "Chunky winter-ivory bouclé brings tactile Japandi calm.",
+      },
+    });
+  }
+
+  const eligible = FIXTURE_COVERS.filter((cover) => {
+    if (!cover.isActive) return false;
+    if (
+      insertIds.length > 0 &&
+      !cover.variants.some((v) =>
+        v.compatibleInsertVariantIds.some((id) => insertIds.includes(id))
+      )
+    ) {
+      return false;
+    }
+    if (
+      maxPriceCents !== undefined &&
+      !cover.variants.some((v) => v.priceCents <= maxPriceCents)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const hasPreset = Object.keys(presetOrder).length > 0;
+  let matchedCovers: CoverProduct[] = [];
+  let matchReasons: StylistMatchReason[] = [];
+
+  if (hasPreset) {
+    matchedCovers = eligible
+      .filter((c) => Boolean(presetOrder[c.slug]))
+      .sort((a, b) => presetOrder[b.slug].score - presetOrder[a.slug].score);
+    matchReasons = matchedCovers.map((c) => ({
+      coverSlug: c.slug,
+      reason: presetOrder[c.slug].reason,
+      score: presetOrder[c.slug].score,
+    }));
+  } else {
+    const terms = q
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter((t) => t.length >= 3);
+    const hits = eligible.filter((c) => {
+      const hay = `${c.name} ${c.subtitle} ${c.description} ${c.material} ${c.season} ${c.variants
+        .map((v) => v.colorName)
+        .join(" ")}`.toLowerCase();
+      return terms.length === 0 || terms.some((t) => hay.includes(t));
+    });
+    matchedCovers = hits.slice(0, 6);
+    matchReasons = matchedCovers.map((c, idx) => ({
+      coverSlug: c.slug,
+      reason: c.subtitle,
+      score: Math.max(70, 95 - idx * 4),
+    }));
+  }
+
+  return {
+    query,
+    mode: "semantic",
+    summary:
+      matchedCovers.length > 0
+        ? summary
+        : `No exact covers matched "${query}". Try broadening your theme or insert size below.`,
+    vibeTitle: matchedCovers.length > 0 ? vibeTitle : "No Exact Match Found",
+    matchedCoverSlugs: matchedCovers.map((c) => c.slug),
+    matchReasons,
+    appliedFilters,
+    suggestedRefinements,
+    covers: matchedCovers,
+  };
+}
+

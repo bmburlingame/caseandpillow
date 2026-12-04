@@ -13,6 +13,8 @@ import type {
   InsertsListResponse,
   SeasonalCollection,
   SeasonalCollectionsResponse,
+  StylistSearchRequest,
+  StylistSearchResponse,
   SubscriptionActionRequest,
   SubscriptionActionResponse,
   SubscriptionPlan,
@@ -28,6 +30,7 @@ import {
   fixtureGetOrder,
   fixtureListSubscriptions,
   fixturePatchSubscription,
+  fixtureStylistSearch,
   fixtureValidateCart,
 } from "./fixtures";
 
@@ -250,3 +253,19 @@ export async function updateDemoSubscription(
   }
   return data;
 }
+
+export async function searchStylist(
+  payload: StylistSearchRequest
+): Promise<StylistSearchResponse> {
+  if (isFixtureMode()) {
+    return fixtureStylistSearch(payload);
+  }
+  const res = await fetch("/api/assistant/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    cache: "no-store",
+  });
+  return parseJsonOrThrow<StylistSearchResponse>(res);
+}
+

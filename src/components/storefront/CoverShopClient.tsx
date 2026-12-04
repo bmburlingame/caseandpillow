@@ -3,17 +3,19 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Filter, SlidersHorizontal, X } from "lucide-react";
+import { Filter, RotateCcw, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import type {
   CoverFilterParams,
   CoverProduct,
   InsertVariant,
   SeasonSlug,
+  StylistSearchResponse,
 } from "@/lib/contracts";
-import { listCovers, listInserts } from "@/lib/storefront/api";
-import { SEASON_META, SEASON_ORDER } from "@/lib/storefront/format";
+import { listCovers, listInserts, searchStylist } from "@/lib/storefront/api";
+import { formatMoney, SEASON_META, SEASON_ORDER } from "@/lib/storefront/format";
 import { CoverCard } from "./CoverCard";
 import { MeasuringGuide } from "./MeasuringGuide";
+import { StylistSearchBar } from "./StylistSearchBar";
 
 interface ColorOption {
   name: string;
@@ -28,18 +30,18 @@ export function CoverShopClient() {
   const initialInsertId = searchParams.get("insertVariantId") ?? "";
   const initialColor = searchParams.get("color") ?? "";
   const initialMaterial = searchParams.get("material") ?? "";
+  const initialAiQuery = searchParams.get("aiQuery")?.trim() ?? "";
 
   const [inserts, setInserts] = useState<InsertVariant[]>([]);
   const [allCoversForFacets, setAllCoversForFacets] = useState<CoverProduct[]>(
     []
   );
   const [covers, setCovers] = useState<CoverProduct[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialAiQuery);
   const [error, setError] = useState<string | null>(null);
 
-  const [selectedInsertId, setSelectedInsertId] = useState<string>(
-    initialInsertId
-  );
+  const [selectedInsertId, setSelectedInsertId] =
+    useState<string>(initialInsertId);
   const [selectedSeason, setSelectedSeason] = useState<SeasonSlug | "">(
     initialSeason && SEASON_ORDER.includes(initialSeason) ? initialSeason : ""
   );
@@ -48,20 +50,28 @@ export function CoverShopClient() {
     useState<string>(initialMaterial);
   const [inStockOnly, setInStockOnly] = useState(false);
 
+  const [aiQuery, setAiQuery] = useState<string>(initialAiQuery);
+  const [aiResult, setAiResult] = useState<StylistSearchResponse | null>(null);
+  const [aiLoading, setAiLoading] = useState(Boolean(initialAiQuery));
+  const [aiError, setAiError] = useState<string | null>(null);
+
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
-  // Sync URL query param changes (e.g., clicking season links in footer)
+  // Sync URL query param changes (e.g., header AI Stylist search or footer season links)
   useEffect(() => {
     const urlSeason = searchParams.get("season") as SeasonSlug | null;
     const urlInsert = searchParams.get("insertVariantId") ?? "";
     const urlColor = searchParams.get("color") ?? "";
     const urlMaterial = searchParams.get("material") ?? "";
+    const urlAiQuery = searchParams.get("aiQuery")?.trim() ?? "";
+
     setSelectedSeason(
       urlSeason && SEASON_ORDER.includes(urlSeason) ? urlSeason : ""
     );
     setSelectedInsertId(urlInsert);
     setSelectedColor(urlColor);
     setSelectedMaterial(urlMaterial);
+    setAiQuery(urlAiQuery);
   }, [searchParams]);
 
   // Initial load for inserts + full facet catalog
@@ -86,8 +96,12 @@ export function CoverShopClient() {
     };
   }, []);
 
-  // Fetch filtered covers whenever filters change
+  // Fetch filtered covers whenever standard filters change (when no AI query is active)
   useEffect(() => {
+    if (aiQuery) {
+      setLoading(false);
+      return;
+    }
     let active = true;
     async function loadFiltered() {
       setLoading(true);
@@ -118,12 +132,48 @@ export function CoverShopClient() {
       active = false;
     };
   }, [
+    aiQuery,
     selectedInsertId,
     selectedSeason,
     selectedColor,
     selectedMaterial,
     inStockOnly,
   ]);
+
+  // Run AI Stylist search whenever aiQuery changes
+  useEffect(() => {
+    if (!aiQuery) {
+      setAiResult(null);
+      setAiError(null);
+      setAiLoading(false);
+      return;
+    }
+
+    let active = true;
+    async function runStylist() {
+      setAiLoading(true);
+      setAiError(null);
+      try {
+        const res = await searchStylist({ query: aiQuery });
+        if (!active) return;
+        setAiResult(res);
+      } catch (err) {
+        if (!active) return;
+        setAiResult(null);
+        setAiError(
+          err instanceof Error
+            ? err.message
+            : "Could not complete AI stylist search."
+        );
+      } finally {
+        if (active) setAiLoading(false);
+      }
+    }
+    void runStylist();
+    return () => {
+      active = false;
+    };
+  }, [aiQuery]);
 
   // Escape key closes mobile drawer
   useEffect(() => {
@@ -135,14 +185,16 @@ export function CoverShopClient() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileDrawerOpen]);
 
-  // Update URL when filters change cleanly
+  // Update URL when filters or AI query change cleanly
   const syncUrl = (next: {
     insertVariantId: string;
     season: SeasonSlug | "";
     color: string;
     material: string;
+    aiQuery: string;
   }) => {
     const qs = new URLSearchParams();
+    if (next.aiQuery) qs.set("aiQuery", next.aiQuery);
     if (next.insertVariantId) qs.set("insertVariantId", next.insertVariantId);
     if (next.season) qs.set("season", next.season);
     if (next.color) qs.set("color", next.color);
@@ -159,6 +211,7 @@ export function CoverShopClient() {
       season: SeasonSlug | "";
       color: string;
       material: string;
+      aiQuery: string;
     }>
   ) => {
     const next = {
@@ -170,23 +223,104 @@ export function CoverShopClient() {
       color: patch.color !== undefined ? patch.color : selectedColor,
       material:
         patch.material !== undefined ? patch.material : selectedMaterial,
+      aiQuery: patch.aiQuery !== undefined ? patch.aiQuery : aiQuery,
     };
     setSelectedInsertId(next.insertVariantId);
     setSelectedSeason(next.season);
     setSelectedColor(next.color);
     setSelectedMaterial(next.material);
+    setAiQuery(next.aiQuery);
     syncUrl(next);
   };
 
-  const clearAllFilters = () => {
-    setInStockOnly(false);
+  const handleAiSearch = (nextQuery: string) => {
+    const cleaned = nextQuery.trim();
+    if (!cleaned) {
+      clearAiQuery();
+      return;
+    }
+    // Start each new AI theme search from a clean manual facet slate so stale filters never hide matches
     applyFilter({
+      aiQuery: cleaned,
       insertVariantId: "",
       season: "",
       color: "",
       material: "",
     });
   };
+
+  const clearAiQuery = () => {
+    applyFilter({ aiQuery: "" });
+  };
+
+  const clearAllFilters = () => {
+    setInStockOnly(false);
+    applyFilter({
+      aiQuery: "",
+      insertVariantId: "",
+      season: "",
+      color: "",
+      material: "",
+    });
+  };
+
+  // Intersect AI-curated covers smoothly with any manual sidebar filters while preserving AI relevance order
+  const displayedCovers = useMemo<CoverProduct[]>(() => {
+    if (!aiQuery) {
+      return covers;
+    }
+    if (!aiResult) {
+      return [];
+    }
+    return aiResult.covers.filter((cover) => {
+      if (selectedSeason && cover.season !== selectedSeason) {
+        return false;
+      }
+      if (selectedInsertId) {
+        const fits = cover.variants.some((v) =>
+          v.compatibleInsertVariantIds.includes(selectedInsertId)
+        );
+        if (!fits) return false;
+      }
+      if (selectedColor) {
+        const target = selectedColor.toLowerCase();
+        const matchesColor = cover.variants.some((v) =>
+          v.colorName.toLowerCase().includes(target)
+        );
+        if (!matchesColor) return false;
+      }
+      if (selectedMaterial) {
+        if (cover.material.toLowerCase() !== selectedMaterial.toLowerCase()) {
+          return false;
+        }
+      }
+      if (inStockOnly) {
+        const hasStock = cover.variants.some(
+          (v) => v.isActive && v.stockQuantity > 0
+        );
+        if (!hasStock) return false;
+      }
+      return true;
+    });
+  }, [
+    aiQuery,
+    aiResult,
+    covers,
+    selectedInsertId,
+    selectedSeason,
+    selectedColor,
+    selectedMaterial,
+    inStockOnly,
+  ]);
+
+  const matchReasonBySlug = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!aiResult) return map;
+    for (const item of aiResult.matchReasons) {
+      map.set(item.coverSlug, item.reason);
+    }
+    return map;
+  }, [aiResult]);
 
   // Derive unique colors and materials from the full catalog
   const colorOptions = useMemo<ColorOption[]>(() => {
@@ -209,14 +343,54 @@ export function CoverShopClient() {
     return Array.from(set).sort();
   }, [allCoversForFacets]);
 
-  const activeFilterCount =
+  const manualFilterCount =
     (selectedInsertId ? 1 : 0) +
     (selectedSeason ? 1 : 0) +
     (selectedColor ? 1 : 0) +
     (selectedMaterial ? 1 : 0) +
     (inStockOnly ? 1 : 0);
 
+  const activeFilterCount = manualFilterCount + (aiQuery ? 1 : 0);
+
   const selectedInsertObj = inserts.find((i) => i.id === selectedInsertId);
+  const insertsById = useMemo(
+    () => new Map(inserts.map((i) => [i.id, i])),
+    [inserts]
+  );
+
+  const isLoading = aiQuery ? aiLoading : loading;
+  const activeError = aiQuery ? aiError : error;
+
+  const inferredPills = useMemo(() => {
+    if (!aiResult) return [];
+    const pills: string[] = [];
+    const af = aiResult.appliedFilters;
+    if (af.seasons && af.seasons.length > 0) {
+      for (const season of af.seasons) {
+        pills.push(`${SEASON_META[season].label} palette`);
+      }
+    }
+    if (af.insertVariantIds && af.insertVariantIds.length > 0) {
+      for (const id of af.insertVariantIds) {
+        const ins = insertsById.get(id);
+        if (ins) pills.push(`Fits ${ins.sizeLabel}`);
+      }
+    }
+    if (af.materials && af.materials.length > 0) {
+      for (const mat of af.materials) {
+        pills.push(mat);
+      }
+    }
+    if (af.colors && af.colors.length > 0) {
+      for (const col of af.colors) {
+        pills.push(col);
+      }
+    }
+    if (typeof af.maxPriceCents === "number") {
+      pills.push(`Under ${formatMoney(af.maxPriceCents)}`);
+    }
+    return pills;
+  }, [aiResult, insertsById]);
 
   const renderFilterSections = (idPrefix: string) => (
     <div className="space-y-6">
@@ -278,9 +452,7 @@ export function CoverShopClient() {
               <button
                 key={season}
                 type="button"
-                onClick={() =>
-                  applyFilter({ season: active ? "" : season })
-                }
+                onClick={() => applyFilter({ season: active ? "" : season })}
                 aria-pressed={active}
                 className={`px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors border ${
                   active
@@ -379,7 +551,7 @@ export function CoverShopClient() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6 sm:space-y-8">
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-sand pb-6">
         <div className="space-y-2 max-w-2xl">
@@ -390,7 +562,10 @@ export function CoverShopClient() {
             Seasonal covers for inserts you already love
           </h1>
           <p className="text-sm sm:text-base text-stone leading-relaxed">
-            Every style below is sold as a <strong className="text-charcoal font-medium">cover only</strong>. Filter by your insert dimensions, season, color, or weave to find an exact fit.
+            Every style below is sold as a{" "}
+            <strong className="text-charcoal font-medium">cover only</strong>.
+            Describe a theme to our AI Stylist or filter by your insert
+            dimensions, season, color, or weave.
           </p>
         </div>
 
@@ -403,6 +578,143 @@ export function CoverShopClient() {
           </Link>
         </div>
       </div>
+
+      {/* Built-in AI Stylist Search Bar */}
+      <section
+        aria-label="AI Stylist catalog filter"
+        className="bg-linen/70 border border-sand rounded-2xl p-4 sm:p-6 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-olive-dark">
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>AI Stylist Filter</span>
+          </p>
+          <p className="text-xs text-stone">
+            Type a holiday, vibe, color palette, or insert size to filter the
+            catalog
+          </p>
+        </div>
+        <StylistSearchBar
+          variant="compact"
+          initialQuery={aiQuery}
+          loading={aiLoading}
+          onSearch={handleAiSearch}
+          onClear={clearAiQuery}
+          showExamplePills={!aiQuery}
+          idPrefix="cover-shop-stylist"
+        />
+      </section>
+
+      {/* AI Stylist Curation Banner */}
+      {aiQuery && (
+        <section
+          aria-label="AI Stylist curation results"
+          aria-live="polite"
+          className="bg-ivory border border-olive/35 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4"
+        >
+          {aiLoading ? (
+            <div className="space-y-2.5 animate-pulse">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-olive">
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Curating covers for &ldquo;{aiQuery}&rdquo;&hellip;</span>
+              </div>
+              <div className="h-6 w-56 bg-linen rounded-lg" />
+              <div className="h-4 w-full max-w-xl bg-linen rounded-lg" />
+            </div>
+          ) : aiError ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-sm text-terracotta-dark">{aiError}</p>
+              <button
+                type="button"
+                onClick={clearAiQuery}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-sand bg-linen text-xs font-medium text-charcoal hover:border-charcoal self-start sm:self-auto"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Reset AI filter</span>
+              </button>
+            </div>
+          ) : aiResult ? (
+            <>
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-olive-muted text-olive-dark text-[11px] font-semibold uppercase tracking-[0.12em]">
+                      <Sparkles className="w-3 h-3" aria-hidden="true" />
+                      <span>
+                        {aiResult.mode === "llm"
+                          ? "AI Stylist"
+                          : "AI Stylist Edit"}
+                      </span>
+                    </span>
+                    <span className="text-xs text-stone">
+                      Showing{" "}
+                      <strong className="font-medium text-charcoal">
+                        {displayedCovers.length}
+                      </strong>{" "}
+                      curated{" "}
+                      {displayedCovers.length === 1 ? "cover" : "covers"} for
+                      &lsquo;{aiResult.query}&rsquo;
+                      {manualFilterCount > 0 &&
+                      displayedCovers.length !== aiResult.covers.length
+                        ? ` (of ${aiResult.covers.length} stylist matches)`
+                        : ""}
+                    </span>
+                  </div>
+                  <h2 className="font-serif text-xl sm:text-2xl font-medium text-charcoal">
+                    {aiResult.vibeTitle}
+                  </h2>
+                  <p className="text-sm text-stone leading-relaxed max-w-3xl">
+                    {aiResult.summary}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={clearAiQuery}
+                  className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full border border-sand bg-linen/80 hover:bg-linen hover:border-charcoal text-xs font-medium text-charcoal transition-colors self-start"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Reset AI filter</span>
+                </button>
+              </div>
+
+              {inferredPills.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-[11px] uppercase tracking-[0.14em] text-stone mr-1">
+                    Inferred:
+                  </span>
+                  {inferredPills.map((pill) => (
+                    <span
+                      key={pill}
+                      className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-linen border border-sand text-xs text-charcoal"
+                    >
+                      {pill}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {aiResult.suggestedRefinements.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-3 border-t border-sand/80">
+                  <span className="text-[11px] uppercase tracking-[0.14em] text-stone mr-0.5">
+                    Refine:
+                  </span>
+                  {aiResult.suggestedRefinements.map((refinement) => (
+                    <button
+                      key={refinement}
+                      type="button"
+                      onClick={() => handleAiSearch(refinement)}
+                      className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-ivory border border-sand text-charcoal hover:border-olive hover:bg-olive-muted/40 transition-colors"
+                    >
+                      <span>{refinement}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : null}
+        </section>
+      )}
 
       {/* Expandable Measuring Guide */}
       <MeasuringGuide id="cover-shop-measuring-guide" />
@@ -427,10 +739,10 @@ export function CoverShopClient() {
           </button>
 
           <p className="text-sm text-stone" aria-live="polite">
-            {loading
+            {isLoading
               ? "Updating catalog…"
-              : `${covers.length} ${
-                  covers.length === 1 ? "cover style" : "cover styles"
+              : `${displayedCovers.length} ${
+                  displayedCovers.length === 1 ? "cover style" : "cover styles"
                 }`}
           </p>
         </div>
@@ -438,6 +750,17 @@ export function CoverShopClient() {
         {/* Active Filter Chips */}
         {activeFilterCount > 0 && (
           <div className="flex flex-wrap items-center gap-2">
+            {aiQuery && (
+              <button
+                type="button"
+                onClick={clearAiQuery}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-charcoal text-ivory text-xs font-medium"
+              >
+                <Sparkles className="w-3 h-3 text-terracotta-light" aria-hidden="true" />
+                <span className="max-w-[180px] truncate">AI: {aiQuery}</span>
+                <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            )}
             {selectedInsertObj && (
               <button
                 type="button"
@@ -507,11 +830,11 @@ export function CoverShopClient() {
 
         {/* Product Grid */}
         <div className="min-w-0">
-          {error ? (
+          {activeError ? (
             <div className="bg-terracotta-muted/60 border border-terracotta rounded-2xl p-6 text-sm text-charcoal">
-              {error}
+              {activeError}
             </div>
-          ) : loading ? (
+          ) : isLoading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <div
@@ -520,33 +843,69 @@ export function CoverShopClient() {
                 />
               ))}
             </div>
-          ) : covers.length === 0 ? (
+          ) : displayedCovers.length === 0 ? (
             <div className="bg-linen/60 border border-sand rounded-2xl p-8 sm:p-12 text-center space-y-4">
               <p className="font-serif text-2xl sm:text-3xl text-charcoal">
                 No covers match these exact filters
               </p>
               <p className="text-sm text-stone max-w-md mx-auto">
-                Try clearing one of your active filters—some specialty weaves
-                are tailored exclusively for specific square or lumbar insert
-                proportions.
+                {aiQuery && aiResult?.summary
+                  ? aiResult.summary
+                  : "Try clearing one of your active filters—some specialty weaves are tailored exclusively for specific square or lumbar insert proportions."}
               </p>
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-charcoal text-ivory text-sm font-medium hover:bg-olive-dark transition-colors"
-              >
-                Reset filters
-              </button>
+              {aiResult && aiResult.suggestedRefinements.length > 0 && (
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  {aiResult.suggestedRefinements.map((refinement) => (
+                    <button
+                      key={refinement}
+                      type="button"
+                      onClick={() => handleAiSearch(refinement)}
+                      className="px-3.5 py-1.5 rounded-full bg-ivory border border-sand text-xs font-medium text-charcoal hover:border-olive transition-colors"
+                    >
+                      {refinement}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-charcoal text-ivory text-sm font-medium hover:bg-olive-dark transition-colors"
+                >
+                  {aiQuery ? "Reset AI filter & show all covers" : "Reset filters"}
+                </button>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-              {covers.map((cover) => (
-                <CoverCard
-                  key={cover.id}
-                  cover={cover}
-                  selectedInsertId={selectedInsertId || undefined}
-                />
-              ))}
+              {displayedCovers.map((cover) => {
+                const matchReason = aiQuery
+                  ? matchReasonBySlug.get(cover.slug)
+                  : undefined;
+                return (
+                  <div key={cover.id} className="flex flex-col gap-2 min-w-0">
+                    <CoverCard
+                      cover={cover}
+                      selectedInsertId={selectedInsertId || undefined}
+                    />
+                    {matchReason && (
+                      <p className="flex items-start gap-2 px-3.5 py-2.5 rounded-xl bg-linen/85 border border-sand text-xs text-charcoal leading-relaxed">
+                        <Sparkles
+                          className="w-3.5 h-3.5 text-olive shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0">
+                          <strong className="font-medium text-olive-dark">
+                            Stylist note:
+                          </strong>{" "}
+                          {matchReason}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -589,8 +948,8 @@ export function CoverShopClient() {
                 onClick={() => setMobileDrawerOpen(false)}
                 className="w-full py-3 rounded-full bg-charcoal text-ivory text-sm font-medium"
               >
-                Show {covers.length}{" "}
-                {covers.length === 1 ? "cover" : "covers"}
+                Show {displayedCovers.length}{" "}
+                {displayedCovers.length === 1 ? "cover" : "covers"}
               </button>
             </div>
           </div>

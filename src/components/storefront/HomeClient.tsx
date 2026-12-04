@@ -3,11 +3,18 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, CalendarRange, Layers, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarRange,
+  Layers,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import type { CoverProduct, SeasonalCollection } from "@/lib/contracts";
 import { listCovers, listSeasonalCollections } from "@/lib/storefront/api";
 import { SEASON_META } from "@/lib/storefront/format";
 import { CoverCard } from "./CoverCard";
+import { StylistSearchBar } from "./StylistSearchBar";
 
 export function HomeClient() {
   const [seasons, setSeasons] = useState<SeasonalCollection[]>([]);
@@ -125,6 +132,51 @@ export function HomeClient() {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* AI Stylist Discovery Band */}
+      <section
+        aria-labelledby="ai-stylist-home-heading"
+        className="border-b border-sand bg-ivory"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+          <div className="bg-linen/75 border border-sand rounded-3xl p-5 sm:p-8 lg:p-10 space-y-6">
+            <div className="max-w-2xl space-y-2">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-olive">
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>AI Stylist &middot; Instant Catalog Filtering</span>
+              </p>
+              <h2
+                id="ai-stylist-home-heading"
+                className="font-serif text-2xl sm:text-4xl font-medium text-charcoal leading-tight"
+              >
+                Describe your room, holiday, or season.
+              </h2>
+              <p className="text-sm sm:text-base text-stone leading-relaxed">
+                Search naturally—try{" "}
+                <span className="text-charcoal font-medium">
+                  &ldquo;Christmas theme&rdquo;
+                </span>
+                ,{" "}
+                <span className="text-charcoal font-medium">
+                  &ldquo;summer vibes&rdquo;
+                </span>
+                , or{" "}
+                <span className="text-charcoal font-medium">
+                  &ldquo;cozy 20&Prime; &times; 20&Prime; winter velvet&rdquo;
+                </span>
+                —and our stylist filters the storefront straight to matching
+                covers.
+              </p>
+            </div>
+
+            <StylistSearchBar
+              variant="hero"
+              showExamplePills
+              idPrefix="home-stylist"
+            />
           </div>
         </div>
       </section>
