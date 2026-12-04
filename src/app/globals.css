@@ -1,0 +1,26 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #f7f4ee;
+    color: #25221e;
+  }
+
+  /* Crisp, high-contrast keyboard focus rings across interactive elements */
+  :where(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+    outline: 2px solid #667052;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px rgba(182, 99, 69, 0.22);
+    border-radius: 2px;
+  }
+}
