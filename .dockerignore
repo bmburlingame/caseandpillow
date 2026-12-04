@@ -1,0 +1,36 @@
+# Git & CI
+.git
+.gitignore
+.github
+
+# Infrastructure & Documentation
+infra
+docs
+README.md
+Dockerfile
+.dockerignore
+
+# Dependencies & Build Artifacts
+node_modules
+.next
+out
+dist
+coverage
+.turbo
+
+# Local Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Tests & Reports
+playwright-report
+test-results
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.vscode
+.idea
