@@ -2,7 +2,7 @@
 
 **Buy the insert once. Change the cover with the season.**
 
-Case & Pillow is a full-stack editorial e-commerce storefront for heirloom decorative throw pillow inserts, rule-matched interchangeable seasonal covers, and a Quarterly Cover Club subscription — backed by PostgreSQL and production-ready AWS ECS Fargate + RDS + CloudFront infrastructure.
+Case & Pillow is a full-stack editorial e-commerce storefront for heirloom decorative throw pillow inserts, rule-matched interchangeable seasonal covers, and a Quarterly Cover Club subscription — backed by PostgreSQL with one-click Render Blueprint deployment (`render.yaml`) and an optional AWS ECS Fargate + RDS + CloudFront Terraform stack (`infra/`).
 
 ---
 
@@ -17,9 +17,10 @@ Case & Pillow is a full-stack editorial e-commerce storefront for heirloom decor
   - Authoritative server-side catalog, inventory locking (`SELECT ... FOR UPDATE`), pricing, idempotent checkout (`orders.idempotency_key`), and explicit cover-to-insert fit compatibility (`variant_fit_rules`)
   - Versioned SQL migrations (`db/migrations/`), explicit opt-in idempotent seeding (`scripts/seed.mjs`), and admin account provisioning (`scripts/create-admin.mjs`)
   - Health endpoint (`GET /api/health`) verifying live PostgreSQL connectivity
-- **Cloud Infrastructure (`infra/`, Terraform + Docker + GitHub Actions OIDC)**
-  - Multi-stage non-root `node:22-alpine` standalone `Dockerfile` used for both web serving (`node server.js`) and one-off ECS database tasks (`migrate`, `seed`, `create-admin`)
-  - Amazon CloudFront → Application Load Balancer (origin-verified) → ECS Fargate → Private Amazon RDS PostgreSQL 16 + AWS Secrets Manager
+- **Cloud Deployment (`render.yaml` + multi-stage `Dockerfile`, plus optional `infra/` AWS Terraform)**
+  - Multi-stage non-root `node:22-alpine` standalone `Dockerfile` used for both web serving (`node server.js`) and database CLI tasks (`migrate`, `seed`, `create-admin`)
+  - **Render Blueprint (`render.yaml`)**: Managed PostgreSQL 16 + Docker web service with automatic pre-deploy migrations (`preDeployCommand`) and `/api/health` readiness checks
+  - **Optional AWS Reference (`infra/`)**: Amazon CloudFront → Application Load Balancer (origin-verified) → ECS Fargate → Private Amazon RDS PostgreSQL 16 + AWS Secrets Manager
 
 See [`docs/database.md`](docs/database.md) and [`docs/aws-deployment.md`](docs/aws-deployment.md) for deep-dive operational guides.
 
@@ -110,7 +111,58 @@ npm run build
 
 ---
 
-## AWS Infrastructure & Deployment
+## Cloud Deployment: Render Blueprint (Recommended)
+
+The repository includes a production-ready Render Blueprint ([`render.yaml`](render.yaml)) that provisions both the Dockerized Next.js web service and a managed PostgreSQL 16 database in Render's `ohio` region.
+
+### Plan & Cost Options
+
+| Tier | Web Service | PostgreSQL 16 | Est. Cost | Notes |
+| --- | --- | --- | --- | --- |
+| **Always-On (Default)** | `starter` ($7/mo) | `basic-256mb` ($7/mo) | **~$14 / month** | Zero cold starts, persistent storage, automated pre-deploy migrations (`preDeployCommand`) |
+| **Temporary Demo** | `free` ($0/mo) | `free` ($0/mo) | **$0 / month** | Web service spins down on idle; free DB expires after 30 days. Remove `preDeployCommand` and run migrations manually. |
+
+### 1. Deploy via Render Blueprint
+
+1. Push this repository to GitHub (or GitLab).
+2. In the [Render Dashboard](https://dashboard.render.com/), click **New → Blueprint** and select this repository.
+3. Render detects [`render.yaml`](render.yaml) and previews:
+   - Managed PostgreSQL 16 database (`caseandpillow-db`) wired automatically to `DATABASE_URL`
+   - Docker web service (`caseandpillow`) built from `./Dockerfile` with `healthCheckPath: /api/health`
+   - Auto-generated `ADMIN_SESSION_SECRET` and `COOKIE_SECURE=true`
+4. When prompted for `APP_URL`, enter `https://caseandpillow.onrender.com` (or your custom domain, e.g., `https://caseandpillow.com`).
+5. Click **Apply**. On every deploy, Render automatically runs `preDeployCommand: node scripts/migrate.mjs` to apply versioned SQL migrations before routing traffic to the new container.
+
+### 2. One-Time Catalog Seeding & Admin Setup
+
+Catalog seeding and admin creation remain explicit (never auto-run on container boot). Once the first deploy succeeds, open **Render Dashboard → `caseandpillow` → Shell** and run:
+
+```bash
+# 1. Seed initial catalog (4 seasons, 3 inserts, 12 cover styles, Quarterly Cover Club)
+node scripts/seed.mjs
+
+# 2. Create an admin user for /admin (idempotent; re-run to rotate password)
+node scripts/create-admin.mjs \
+  --email admin@caseandpillow.com \
+  --password "ReplaceWithStrongPassword123!" \
+  --name "Studio Admin"
+```
+
+Verify the live deployment:
+- Health check: `https://<your-service>.onrender.com/api/health` (`{"status":"ok","database":"ok",...}`)
+- Storefront: `https://<your-service>.onrender.com/`
+- Admin portal: `https://<your-service>.onrender.com/admin`
+
+### 3. Attaching a Custom Domain in Render (Zero App Code Changes)
+
+1. Open **Render Dashboard → `caseandpillow` → Settings → Custom Domains** and add your domain (e.g., `caseandpillow.com` or `shop.caseandpillow.com`).
+2. Add the DNS `CNAME` (for subdomains) or `A` / `ALIAS` (for apex domains) record shown by Render at your DNS registrar.
+3. Render automatically provisions and renews a free Let's Encrypt TLS certificate.
+4. Update the `APP_URL` environment variable in **Environment** to `https://<your-custom-domain>` — no application code changes are needed.
+
+---
+
+## AWS Infrastructure & Deployment (Optional Reference)
 
 All AWS infrastructure is defined with Terraform in [`infra/`](infra/) (`us-east-1` by default):
 

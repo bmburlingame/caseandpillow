@@ -1,0 +1,56 @@
+# Render Blueprint for Case & Pillow
+# Deploy via Render Dashboard -> New -> Blueprint -> connect this repository.
+#
+# Default configuration (~$14/mo total, always-on with persistent PostgreSQL 16):
+#   - Web service: starter ($7/mo, zero cold starts, supports preDeployCommand)
+#   - PostgreSQL:  basic-256mb ($7/mo, persistent storage + automated backups)
+#
+# Optional $0/mo temporary demo configuration:
+#   - Change database `plan` to `free` (expires after 30 days)
+#   - Change web service `plan` to `free` (spins down on idle with cold starts)
+#   - Note: `preDeployCommand` requires a paid web plan; on `free`, remove
+#     `preDeployCommand` and run `node scripts/migrate.mjs` manually using the
+#     database's External Database URL.
+
+databases:
+  - name: caseandpillow-db
+    databaseName: caseandpillow
+    user: caseandpillow
+    plan: basic-256mb # Or `free` for a temporary 30-day demo database
+    postgresMajorVersion: "16"
+    region: ohio
+
+services:
+  - type: web
+    name: caseandpillow
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter # Or `free` if idle spin-down / cold starts are acceptable
+    region: ohio
+    healthCheckPath: /api/health
+    # Runs versioned SQL migrations automatically on every deploy before traffic
+    # cuts over. Seeding (`node scripts/seed.mjs`) and admin provisioning
+    # (`node scripts/create-admin.mjs`) stay explicit one-time Shell commands.
+    preDeployCommand: node scripts/migrate.mjs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOSTNAME
+        value: 0.0.0.0
+      - key: PAYMENT_PROVIDER
+        value: demo
+      - key: NEXT_PUBLIC_USE_FIXTURES
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: caseandpillow-db
+          property: connectionString
+      - key: ADMIN_SESSION_SECRET
+        generateValue: true
+      # Optional: set to your custom domain (e.g. https://caseandpillow.com)
+      # or https://caseandpillow.onrender.com in the Render Dashboard.
+      - key: APP_URL
+        sync: false

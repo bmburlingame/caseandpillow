@@ -29,17 +29,61 @@ function loadEnvIfMissing() {
   }
 }
 
-function isLocalDatabaseUrl(connectionString) {
+function parseDatabaseUrl(connectionString) {
   try {
-    const parsed = new URL(connectionString);
-    return (
-      parsed.hostname === "localhost" ||
-      parsed.hostname === "127.0.0.1" ||
-      parsed.hostname === "::1"
-    );
+    return new URL(connectionString);
   } catch {
+    return null;
+  }
+}
+
+function shouldUseDatabaseSsl(connectionString) {
+  const sslSetting = (process.env.DATABASE_SSL || "").trim().toLowerCase();
+  if (sslSetting === "false" || sslSetting === "0" || sslSetting === "disable") {
     return false;
   }
+  if (sslSetting === "true" || sslSetting === "1" || sslSetting === "require") {
+    return true;
+  }
+
+  const parsed = parseDatabaseUrl(connectionString);
+  const urlSslMode = (parsed?.searchParams.get("sslmode") || "").trim().toLowerCase();
+  const pgSslMode = (process.env.PGSSLMODE || "").trim().toLowerCase();
+
+  if (urlSslMode === "disable" || pgSslMode === "disable") {
+    return false;
+  }
+  if (
+    urlSslMode === "require" ||
+    urlSslMode === "verify-ca" ||
+    urlSslMode === "verify-full" ||
+    pgSslMode === "require" ||
+    pgSslMode === "verify-ca" ||
+    pgSslMode === "verify-full"
+  ) {
+    return true;
+  }
+
+  const hostname = (parsed?.hostname || "").toLowerCase();
+  if (
+    !hostname ||
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname === "[::1]" ||
+    /^dpg-[a-z0-9]+-a$/i.test(hostname)
+  ) {
+    return false;
+  }
+
+  if (
+    hostname.endsWith(".rds.amazonaws.com") ||
+    hostname.endsWith(".render.com")
+  ) {
+    return true;
+  }
+
+  return process.env.NODE_ENV === "production";
 }
 
 function buildClientConfig() {
@@ -48,22 +92,11 @@ function buildClientConfig() {
     throw new Error("DATABASE_URL is required to run database seed.");
   }
 
-  const sslSetting = (process.env.DATABASE_SSL || "").toLowerCase();
-  const isLocal = isLocalDatabaseUrl(connectionString);
-  const wantsSsl =
-    sslSetting === "true" ||
-    sslSetting === "1" ||
-    sslSetting === "require" ||
-    connectionString.includes("sslmode=require") ||
-    process.env.PGSSLMODE === "require" ||
-    (process.env.NODE_ENV === "production" &&
-      !isLocal &&
-      sslSetting !== "false" &&
-      sslSetting !== "0");
+  const wantsSsl = shouldUseDatabaseSsl(connectionString);
 
   return {
     connectionString,
-    ssl: wantsSsl ? { rejectUnauthorized: false } : undefined,
+    ssl: wantsSsl ? { rejectUnauthorized: false } : false,
   };
 }
 
