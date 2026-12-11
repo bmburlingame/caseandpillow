@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Plus, Save, Check, Package, Layers } from "lucide-react";
 import type { AdminProductSummary, ProductKind, SeasonSlug } from "@/lib/contracts";
 import type { AdminVariantRecord } from "@/lib/db/admin";
@@ -33,6 +34,7 @@ export function ProductsTab({
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [productDraft, setProductDraft] = useState<Partial<AdminProductSummary>>({});
   const [savingProduct, setSavingProduct] = useState(false);
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
 
   const [variantEdits, setVariantEdits] = useState<
     Record<string, { priceDollars: string; stockQuantity: string; isActive: boolean }>
@@ -96,6 +98,35 @@ export function ProductsTab({
       isActive: p.isActive,
       isFeatured: p.isFeatured,
     });
+  }
+
+  async function uploadImage(scope: "product" | "variant", id: string, file: File) {
+    if (file.size > 5_000_000) {
+      onNotify("error", "Image must be 5 MB or smaller.");
+      return;
+    }
+    const key = `${scope}:${id}`;
+    setUploadingKey(key);
+    try {
+      const body = new FormData();
+      body.set("scope", scope);
+      body.set("id", id);
+      body.set("file", file);
+      const res = await fetch("/api/admin/media", { method: "POST", body });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to upload image.");
+      await onRefresh();
+      onNotify(
+        "success",
+        scope === "product"
+          ? "Shop photo updated for this product and its variants."
+          : "Variant photo updated."
+      );
+    } catch (err) {
+      onNotify("error", err instanceof Error ? err.message : "Failed to upload image.");
+    } finally {
+      setUploadingKey(null);
+    }
   }
 
   async function saveProduct(productId: string, kind: ProductKind) {
@@ -483,6 +514,45 @@ export function ProductsTab({
 
               {isEditing && (
                 <div className="border-b border-sand bg-ivory/70 px-6 py-4 space-y-3">
+                  <div className="flex flex-wrap items-center gap-4 rounded-xl border border-sand bg-white px-4 py-3">
+                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-sand bg-linen">
+                      {product.roomImageUrl ? (
+                        <Image
+                          src={product.roomImageUrl}
+                          alt=""
+                          width={80}
+                          height={80}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center px-2 text-center text-[10px] text-stone">
+                          No photo
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-charcoal">Shop photo</p>
+                      <p className="mt-0.5 text-xs text-stone">
+                        JPEG, PNG, or WebP, up to 5 MB. This replaces the photo on the shop for
+                        this product and every variant.
+                      </p>
+                      <label className="mt-2 inline-flex cursor-pointer items-center rounded-full border border-sand bg-ivory px-3 py-1.5 text-xs font-medium text-charcoal hover:border-charcoal/40">
+                        {uploadingKey === `product:${product.id}` ? "Uploading..." : "Upload photo"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          disabled={uploadingKey !== null}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (file) void uploadImage("product", product.id, file);
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
                   <div className="grid gap-3 sm:grid-cols-3">
                     <label className="block text-xs">
                       <span className="font-medium text-stone">Product Name</span>
@@ -683,6 +753,7 @@ export function ProductsTab({
                   <thead className="border-b border-sand/60 bg-ivory/40 text-xs uppercase tracking-wider text-stone">
                     <tr>
                       <th className="px-6 py-2.5">SKU / Variant</th>
+                      <th className="px-4 py-2.5">Photo</th>
                       <th className="px-4 py-2.5">Size &amp; Color</th>
                       <th className="px-4 py-2.5">Price (USD)</th>
                       <th className="px-4 py-2.5">Stock</th>
@@ -693,7 +764,7 @@ export function ProductsTab({
                   <tbody className="divide-y divide-sand/50">
                     {productVariants.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-6 py-4 text-center text-xs text-stone">
+                        <td colSpan={7} className="px-6 py-4 text-center text-xs text-stone">
                           No variants yet. Click &ldquo;Add Variant&rdquo; above.
                         </td>
                       </tr>
@@ -708,6 +779,36 @@ export function ProductsTab({
                             <td className="px-6 py-3">
                               <div className="font-medium text-charcoal">{v.name}</div>
                               <div className="font-mono text-xs text-stone">{v.sku}</div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-sand bg-linen">
+                                  {v.imageUrl ? (
+                                    <Image
+                                      src={v.imageUrl}
+                                      alt=""
+                                      width={40}
+                                      height={40}
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : null}
+                                </div>
+                                <label className="cursor-pointer text-xs font-medium text-olive-dark hover:underline">
+                                  {uploadingKey === `variant:${v.id}` ? "Uploading..." : "Replace"}
+                                  <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    aria-label={`Photo for ${v.sku}`}
+                                    className="sr-only"
+                                    disabled={uploadingKey !== null}
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      e.target.value = "";
+                                      if (file) void uploadImage("variant", v.id, file);
+                                    }}
+                                  />
+                                </label>
+                              </div>
                             </td>
                             <td className="px-4 py-3 text-xs text-stone">
                               <div className="flex items-center gap-2">
