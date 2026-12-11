@@ -851,7 +851,7 @@ export function CoverShopClient() {
               <p className="text-sm text-stone max-w-md mx-auto">
                 {aiQuery && aiResult?.summary
                   ? aiResult.summary
-                  : "Try clearing one of your active filters—some specialty weaves are tailored exclusively for specific square or lumbar insert proportions."}
+                  : "Try clearing one of your active filters—most covers fit 18\" inserts only; the VHC waffle weave requires a 24\" insert."}
               </p>
               {aiResult && aiResult.suggestedRefinements.length > 0 && (
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">

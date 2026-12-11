@@ -56,11 +56,18 @@ npm run db:seed
 
 `scripts/seed.mjs` is fully **idempotent** (`ON CONFLICT ... DO UPDATE` on deterministic slugs, SKUs, and unique composite keys). Running `npm run db:seed` multiple times will never duplicate rows or fail.
 
-Seeded dataset includes:
+Seeded dataset is the Faire first-buy catalog (idempotent; legacy demo SKUs are deactivated):
 - **4 Seasons**: `spring`, `summer`, `fall`, `winter` with editorial palettes and shipment windows.
-- **3 Foundation Insert Sizes**: `INS-18X18` (`18" × 18"`), `INS-20X20` (`20" × 20"`), `INS-14X22` (`14" × 22" Lumbar`).
-- **12 Interchangeable Cover Styles (19 Variants)** across all 4 seasons, including a live sold-out variant (`COV-TERRA-18-LTD`, stock `0`) and explicit compatibility rows in `variant_fit_rules`.
-- **1 Quarterly Subscription Plan** (`seasonal-cover-club`) with 9 pricing tiers (3 insert sizes × 1 / 2 / 4 covers per quarter).
+- **Inserts**: `GD18` (18\" feather 95/5, stock 10, $32), `DL18` (18\" down-alt, stock 10, $28), `INS-24X24` (placeholder OOS for VHC 24×24).
+- **In-stock covers**: basketweave `MZY02230-*-M` (6 colors × stock 3 @ $42), plush daisy/palm/rabbit `MZY02226-*` (stock 3 @ $44), embroidered floral `MZY02225-Color_0{2,3,4}-M` (stock 3 @ $46). All ~17.7\" covers fit **18\" inserts only**.
+- **OOS covers** (listed, stock 0): `85100` (24×24 → `INS-24X24` only), `PC-LAY-D08-18x18`, `PC-LAY-D06-18X18`, `CWMM7705-TYPE1-Single-pillowcase`, `TPC3-BRN`.
+- **1 Quarterly Subscription Plan** (`seasonal-cover-club`) with tiers for `GD18` and `DL18` × 1 / 2 / 4 covers per quarter.
+
+After deploying to Render, reseed from the service shell:
+
+```bash
+node scripts/seed.mjs
+```
 
 ## 5. Creating an Admin Account
 

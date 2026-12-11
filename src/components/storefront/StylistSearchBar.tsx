@@ -7,9 +7,9 @@ import { ArrowRight, Loader2, Search, Sparkles, X } from "lucide-react";
 export const STYLIST_EXAMPLE_PROMPTS = [
   "Christmas theme",
   "Summer vibes",
-  "Cozy fall cabin",
+  "Floral embroidery",
   "Minimalist neutrals",
-  '14" × 22" lumbar covers',
+  '18" × 18" covers',
 ] as const;
 
 export interface StylistSearchBarProps {
@@ -34,7 +34,7 @@ export function StylistSearchBar({
   autoFocus = false,
   showExamplePills = true,
   idPrefix = "stylist-search",
-  placeholder = 'Try "Christmas theme", "summer vibes", or "cozy lumbar velvet"...',
+  placeholder = 'Try "floral embroidery", "summer vibes", or "minimalist neutrals"...',
   submitLabel,
 }: StylistSearchBarProps) {
   const router = useRouter();

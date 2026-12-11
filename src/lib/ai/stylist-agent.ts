@@ -140,9 +140,9 @@ interface ThemeProfile {
 const THEME_PROFILES: ThemeProfile[] = [
   {
     id: "christmas",
-    vibeTitle: "Festive Holiday Edit",
+    vibeTitle: "Winter Soft Holiday Edit",
     summary:
-      "Curated for a Christmas theme: deep evergreen moss velvet, snow-soft winter ivory bouclé, warm hearth terracotta-red accents, and golden candlelight sheen.",
+      "Curated for the holidays: OffWhite and Gray basketweave with rabbit-flower plush and soft floral embroidery.",
     triggers: [
       "christmas",
       "xmas",
@@ -151,124 +151,84 @@ const THEME_PROFILES: ThemeProfile[] = [
       "festive",
       "yuletide",
       "noel",
-      "santa",
-      "holly",
-      "mistletoe",
-      "evergreen",
-      "reindeer",
-      "gingerbread",
       "december",
       "tree",
     ],
     seasons: ["winter", "fall"],
     slugWeights: {
-      "forest-moss-velvet": {
-        weight: 64,
-        reason:
-          "Deep woodland evergreen velvet brings timeless holiday richness.",
+      "minimalist-basketweave": {
+        weight: 62,
+        reason: "OffWhite and Gray basketweave grids calm festive seating.",
       },
-      "alpine-ivory-boucle": {
+      "plush-rabbit-flower-bow": {
         weight: 58,
-        reason:
-          "Snow-white chunky winter bouclé evokes frosted holiday mornings.",
+        reason: "Rabbit flower bow plush adds soft seasonal character.",
       },
-      "sunbaked-terracotta-linen": {
-        weight: 52,
-        reason:
-          "Warm hearth terracotta delivers a refined editorial take on holiday red.",
-      },
-      "canyon-boucle-lumbar": {
-        weight: 50,
-        reason:
-          "Rust-terracotta looped bouclé anchors the sofa with festive warmth.",
-      },
-      "spiced-ochre-velvet": {
-        weight: 44,
-        reason:
-          "Matte golden-ochre velvet catches tree lights and warm candlelight.",
-      },
-      "espresso-ribbed-corduroy": {
-        weight: 34,
-        reason:
-          "Dark-roast ribbed corduroy adds fireside cocoa-cabin depth.",
+      "embroidered-floral-towel": {
+        weight: 48,
+        reason: "Sage and blush embroidery layers botanical warmth indoors.",
       },
     },
-    materialHints: ["velvet", "boucle", "corduroy"],
-    colorHints: ["moss", "ivory", "terracotta", "rust", "ochre"],
+    materialHints: ["basketweave", "plush", "embroidered"],
+    colorHints: ["offwhite", "gray", "blush", "sage"],
     refinements: [
-      'Christmas theme 20" × 20"',
-      "Festive plush velvet & bouclé",
-      "Cozy winter cabin",
-      "Warm neutrals instead",
+      '18" × 18" holiday covers',
+      "Plush motifs",
+      "Minimalist neutrals",
+      "Floral embroidery",
     ],
   },
   {
     id: "summer",
     vibeTitle: "Sunlit Summer Edit",
     summary:
-      "Curated for summer vibes: breezy chambray ticking stripes, sun-warmed Mediterranean terracotta linen, crisp Portuguese matelassé, and airy organic cotton.",
+      "Curated for summer vibes: palm tuft plush, bright yellow/green basketweave, and breezy striped linen waitlist styles.",
     triggers: [
       "summer",
       "beach",
       "coastal",
       "seaside",
-      "nautical",
-      "ocean",
-      "vacation",
       "tropical",
-      "mediterranean",
+      "palm",
       "sunlit",
       "sunny",
       "breezy",
       "bright",
       "airy",
-      "poolside",
-      "lakehouse",
-      "lake house",
-      "hamptons",
     ],
     seasons: ["summer"],
     slugWeights: {
-      "coastal-stripe-linen": {
+      "plush-palm": {
         weight: 64,
-        reason:
-          "Yarn-dyed chambray and ivory ticking stripes bring breezy coastal polish.",
+        reason: "Palm tuft plush brings breezy green texture.",
       },
-      "sunbaked-terracotta-linen": {
-        weight: 56,
-        reason:
-          "Sun-warmed terracotta flax channels effortless Mediterranean warmth.",
+      "minimalist-basketweave": {
+        weight: 54,
+        reason: "Yellow and Green basketweave colorways catch summer light.",
       },
-      "ivory-matelasse-weave": {
-        weight: 52,
-        reason:
-          "Crisp architectural cotton matelassé keeps bright rooms cool and airy.",
+      "claire-stripe-linen": {
+        weight: 40,
+        reason: "Claire striped linen (waitlist) adds coastal polish.",
       },
-      "oatmeal-slub-cotton": {
-        weight: 44,
-        reason:
-          "Breathable organic slub cotton layers cleanly as a sunlit neutral base.",
-      },
-      "blush-clay-gauze": {
-        weight: 34,
-        reason:
-          "Airy four-ply cotton gauze adds soft sun-washed warmth.",
+      "amelia-stripe-linen": {
+        weight: 36,
+        reason: "Amelia striped linen (waitlist) softens sunlit sofas.",
       },
     },
-    materialHints: ["linen", "cotton", "matelasse", "gauze"],
-    colorHints: ["chambray", "ivory", "terracotta", "oatmeal"],
+    materialHints: ["plush", "basketweave", "linen"],
+    colorHints: ["green", "yellow", "stripe"],
     refinements: [
-      "Coastal chambray & ivory",
-      "Breathable summer linen",
-      'Summer vibes 14" × 22" lumbar',
-      "Spring botanical refresh",
+      "Palm tuft plush",
+      "Bright basketweave",
+      '18" × 18" summer covers',
+      "Spring florals",
     ],
   },
   {
     id: "spring",
-    vibeTitle: "Fresh Spring Atelier Edit",
+    vibeTitle: "Fresh Spring Floral Edit",
     summary:
-      "Curated for a fresh spring mood: botanical sage Belgian linen, cloud-soft blush-clay cotton gauze, and sunlit organic oatmeal weaves.",
+      "Curated for spring: towel-embroidered florals and daisy plush sized for 18\" inserts.",
     triggers: [
       "spring",
       "garden",
@@ -277,163 +237,124 @@ const THEME_PROFILES: ThemeProfile[] = [
       "easter",
       "floral",
       "fresh",
-      "meadow",
       "bloom",
-      "renewal",
-      "refresh",
+      "daisy",
+      "embroider",
+      "embroidery",
     ],
     seasons: ["spring"],
     slugWeights: {
-      "meadow-washed-linen": {
+      "embroidered-floral-towel": {
         weight: 64,
-        reason:
-          "Stonewashed sage-olive Belgian flax brings fresh botanical calm.",
+        reason: "Towel-embroidered florals lead a botanical sofa story.",
       },
-      "blush-clay-gauze": {
+      "plush-daisy": {
         weight: 58,
-        reason:
-          "Airy double-weave cotton gauze adds delicate spring rose-clay warmth.",
+        reason: "Raised daisy plush centers feel fresh and playful.",
       },
-      "oatmeal-slub-cotton": {
-        weight: 54,
-        reason:
-          "Light organic slub cotton brightens winter sofas with sunlit ease.",
-      },
-      "ivory-matelasse-weave": {
-        weight: 36,
-        reason:
-          "Crisp warm-ivory cotton texture pairs effortlessly with sage and clay.",
+      "minimalist-basketweave": {
+        weight: 40,
+        reason: "OffWhite basketweave grounds spring florals cleanly.",
       },
     },
-    materialHints: ["linen", "cotton", "gauze"],
-    colorHints: ["sage", "oatmeal", "clay", "blush"],
+    materialHints: ["embroidered", "plush", "basketweave"],
+    colorHints: ["sage", "blush", "daisy", "offwhite"],
     refinements: [
       'Spring covers 18" × 18"',
-      "Breathable Belgian linen",
+      "Floral embroidery",
+      "Daisy plush",
       "Minimalist neutrals",
-      "Summer vibes",
     ],
   },
   {
     id: "fall",
     vibeTitle: "Warm Fall Hearth Edit",
     summary:
-      "Curated for autumn warmth: brushed olive herringbone wool, matte spiced-ochre velvet, sculptural rust-terracotta bouclé, and dark-roast corduroy.",
+      "Curated for autumn warmth: khaki and brown basketweave with textured tuft waitlist styles.",
     triggers: [
       "fall",
       "autumn",
       "thanksgiving",
       "harvest",
-      "pumpkin",
-      "spice",
-      "spiced",
-      "foliage",
-      "october",
-      "november",
-      "crisp",
+      "khaki",
+      "brown",
       "hearth",
+      "spice",
+      "earthy",
     ],
     seasons: ["fall"],
     slugWeights: {
-      "olive-herringbone-wool": {
-        weight: 62,
-        reason:
-          "Brushed wool-blend chevron adds tailored autumn warmth and heritage.",
+      "minimalist-basketweave": {
+        weight: 64,
+        reason: "Khaki and Brown basketweave grids ground fall seating.",
       },
-      "spiced-ochre-velvet": {
-        weight: 60,
-        reason:
-          "Warm amber-ochre cotton velvet glows in late-afternoon autumn light.",
+      "delmar-wave-tuft": {
+        weight: 46,
+        reason: "Delmar wave tuft (waitlist) adds eclectic hearth texture.",
       },
-      "canyon-boucle-lumbar": {
-        weight: 56,
-        reason:
-          "Rust-terracotta looped bouclé delivers sculptural harvest texture.",
+      "tufted-geometric-type1": {
+        weight: 42,
+        reason: "Boho tufted geometric (waitlist) pairs with woven neutrals.",
       },
-      "espresso-ribbed-corduroy": {
-        weight: 44,
-        reason:
-          "Wide-wale espresso corduroy grounds earthy fall sofa pairings.",
-      },
-      "sunbaked-terracotta-linen": {
-        weight: 38,
-        reason:
-          "Sunbaked terracotta flax bridges late summer into autumn palettes.",
+      "vhc-waffle-weave-24": {
+        weight: 30,
+        reason: "VHC waffle weave 24×24 (waitlist) for larger seating only.",
       },
     },
-    materialHints: ["wool", "velvet", "boucle", "corduroy"],
-    colorHints: ["olive", "ochre", "rust", "terracotta", "espresso"],
+    materialHints: ["basketweave", "tufted", "waffle"],
+    colorHints: ["khaki", "brown", "natural"],
     refinements: [
-      'Cozy fall 20" × 20"',
-      "Fall velvet & wool",
-      'Fall 14" × 22" lumbar',
-      "Christmas theme",
+      'Fall covers 18" × 18"',
+      "Khaki & brown basketweave",
+      "Tufted waitlist styles",
+      "Minimalist neutrals",
     ],
   },
   {
     id: "winter",
     vibeTitle: "Winter Sanctuary Edit",
     summary:
-      "Curated for cozy winter comfort: snow-soft chunky ivory bouclé, deep woodland moss velvet, wide-wale espresso corduroy, and brushed herringbone wool.",
+      "Curated for cozy winter comfort: OffWhite and Gray basketweave with rabbit-flower plush.",
     triggers: [
       "winter",
       "hygge",
       "snow",
-      "snowy",
-      "lodge",
       "cabin",
       "fireside",
-      "fireplace",
-      "chalet",
-      "alpine",
-      "cold",
-      "snug",
       "cozy",
       "cosy",
       "comfy",
+      "rabbit",
     ],
     seasons: ["winter"],
     slugWeights: {
-      "alpine-ivory-boucle": {
+      "plush-rabbit-flower-bow": {
         weight: 62,
-        reason:
-          "Chunky snow-ivory bouclé wraps the room in tactile winter warmth.",
+        reason: "Rabbit flower bow plush wraps seating in soft winter character.",
       },
-      "forest-moss-velvet": {
+      "minimalist-basketweave": {
         weight: 58,
-        reason:
-          "Plush 420gsm deep-moss velvet grounds winter living spaces.",
+        reason: "OffWhite and Gray basketweave keep winter rooms quiet.",
       },
-      "espresso-ribbed-corduroy": {
-        weight: 54,
-        reason:
-          "Wide-wale espresso corduroy brings fireside cabin rhythm and warmth.",
-      },
-      "olive-herringbone-wool": {
-        weight: 46,
-        reason:
-          "Brushed merino-blend wool adds tailored cold-weather softness.",
-      },
-      "canyon-boucle-lumbar": {
-        weight: 38,
-        reason:
-          "Dimensional looped rust bouclé warms neutral winter seating.",
+      "embroidered-floral-towel": {
+        weight: 40,
+        reason: "Soft floral embroidery adds indoor botanical warmth.",
       },
     },
-    materialHints: ["boucle", "velvet", "corduroy", "wool"],
-    colorHints: ["ivory", "moss", "espresso", "olive"],
+    materialHints: ["plush", "basketweave", "embroidered"],
+    colorHints: ["offwhite", "gray", "blush"],
     refinements: [
-      'Cozy winter 20" × 20"',
+      'Cozy 18" × 18"',
+      "Rabbit plush",
+      "Neutral basketweave",
       "Christmas theme",
-      "Plush velvet & bouclé",
-      'Cozy 14" × 22" lumbar',
     ],
   },
   {
     id: "minimalist",
     vibeTitle: "Calm Minimalist Neutral Edit",
     summary:
-      "Curated for serene minimalist interiors: tonal warm ivory matelassé, organic oatmeal slub cotton, chunky winter-ivory bouclé, and relaxed washed flax.",
+      "Curated for serene rooms: OffWhite, Khaki, and Gray basketweave with soft ivory plush accents.",
     triggers: [
       "minimalist",
       "minimal",
@@ -442,156 +363,118 @@ const THEME_PROFILES: ThemeProfile[] = [
       "calm",
       "japandi",
       "scandi",
-      "scandinavian",
-      "organic",
-      "quiet luxury",
-      "monochrome",
-      "spa",
-      "serene",
       "modern",
       "clean",
       "simple",
-      "timeless",
+      "basketweave",
+      "offwhite",
+      "off white",
     ],
-    seasons: ["spring", "summer", "winter"],
+    seasons: ["fall", "winter", "spring"],
     slugWeights: {
-      "oatmeal-slub-cotton": {
-        weight: 64,
-        reason:
-          "Artisanal warm oatmeal cotton creates an effortless neutral foundation.",
+      "minimalist-basketweave": {
+        weight: 66,
+        reason: "Quilted basketweave neutrals create a quiet modern base.",
       },
-      "ivory-matelasse-weave": {
-        weight: 60,
-        reason:
-          "Architectural ivory matelassé adds subtle texture without visual noise.",
+      "plush-daisy": {
+        weight: 44,
+        reason: "Soft daisy plush adds gentle texture without loud pattern.",
       },
-      "alpine-ivory-boucle": {
-        weight: 56,
-        reason:
-          "Chunky winter-ivory bouclé brings tactile Japandi calm.",
-      },
-      "meadow-washed-linen": {
+      "embroidered-floral-towel": {
         weight: 38,
-        reason:
-          "Garment-washed Belgian flax softens clean-lined modern sofas.",
+        reason: "Sage embroidery stays tonal against neutral sofas.",
       },
     },
-    materialHints: ["cotton", "matelasse", "boucle", "linen"],
-    colorHints: ["ivory", "oatmeal", "flax"],
+    materialHints: ["basketweave", "plush", "embroidered"],
+    colorHints: ["offwhite", "khaki", "gray", "sage"],
     refinements: [
-      'Minimalist neutrals 20" × 20"',
-      "Textured ivory bouclé & matelassé",
-      "Breathable linen & cotton",
-      "Add warm terracotta accent",
+      'Minimalist 18" × 18"',
+      "Basketweave neutrals",
+      "Soft plush accents",
+      "Add a floral",
     ],
   },
   {
     id: "moody",
     vibeTitle: "Rich Moody Lounge Edit",
     summary:
-      "Curated for moody, atmospheric rooms: deep woodland moss velvet, dark-roast espresso corduroy, burnished ochre velvet, and muted olive wool.",
+      "Curated for moody rooms: Brown basketweave, Navy Stem embroidery, and Delmar wave tuft waitlist texture.",
     triggers: [
       "moody",
       "dramatic",
       "dark",
       "rich",
-      "jewel",
       "lounge",
-      "library",
       "bold",
-      "luxe",
-      "luxury",
-      "elegant",
-      "sophisticated",
-      "den",
-      "evening",
+      "navy",
+      "brown",
     ],
-    seasons: ["winter", "fall"],
+    seasons: ["fall", "winter"],
     slugWeights: {
-      "forest-moss-velvet": {
-        weight: 64,
-        reason:
-          "Deep-pile woodland moss velvet delivers dramatic jewel-toned depth.",
-      },
-      "espresso-ribbed-corduroy": {
+      "minimalist-basketweave": {
         weight: 58,
-        reason:
-          "Dark espresso wide-wale corduroy anchors intimate evening seating.",
+        reason: "Brown basketweave anchors intimate evening seating.",
       },
-      "spiced-ochre-velvet": {
+      "embroidered-floral-towel": {
         weight: 52,
-        reason:
-          "Matte spiced-ochre velvet adds warm golden contrast in low light.",
+        reason: "Navy Stem embroidery adds deeper botanical contrast.",
       },
-      "olive-herringbone-wool": {
+      "delmar-wave-tuft": {
         weight: 46,
-        reason:
-          "Muted olive herringbone wool brings tailored library structure.",
+        reason: "Delmar wave tuft (waitlist) brings sculptural depth.",
       },
     },
-    materialHints: ["velvet", "corduroy", "wool"],
-    colorHints: ["moss", "espresso", "ochre", "olive"],
+    materialHints: ["basketweave", "embroidered", "tufted"],
+    colorHints: ["brown", "navy", "gray"],
     refinements: [
-      "Plush velvet covers",
-      'Moody lounge 20" × 20"',
-      "Add ivory bouclé contrast",
-      'Moody 14" × 22" lumbar',
+      "Brown basketweave",
+      "Navy embroidery",
+      'Moody 18" × 18"',
+      "Add OffWhite contrast",
     ],
   },
   {
     id: "earthy",
-    vibeTitle: "Sun-Warmed Earth & Terracotta Edit",
+    vibeTitle: "Sun-Warmed Earth Edit",
     summary:
-      "Curated for warm earthy interiors: sunbaked terracotta linen, sculptural rust canyon bouclé, soft blush-clay gauze, and golden spiced ochre velvet.",
+      "Curated for warm earthy interiors: khaki and brown basketweave, palm green plush, and blush floral embroidery.",
     triggers: [
       "earthy",
       "earth",
       "desert",
       "boho",
       "bohemian",
-      "southwest",
-      "southwestern",
-      "canyon",
-      "adobe",
       "warm tones",
       "warm palette",
       "warm",
+      "terracotta",
     ],
     seasons: ["fall", "summer"],
     slugWeights: {
-      "sunbaked-terracotta-linen": {
+      "minimalist-basketweave": {
         weight: 62,
-        reason:
-          "Heavyweight sunbaked terracotta flax leads a warm desert palette.",
+        reason: "Khaki and Brown basketweave lead a warm earth palette.",
       },
-      "canyon-boucle-lumbar": {
-        weight: 58,
-        reason:
-          "Rust-terracotta looped bouclé adds sculptural canyon dimension.",
+      "plush-palm": {
+        weight: 54,
+        reason: "Palm tuft plush adds leafy organic texture.",
       },
-      "blush-clay-gauze": {
-        weight: 50,
-        reason:
-          "Soft terracotta-rose gauze lightens warm earthy pairings.",
-      },
-      "spiced-ochre-velvet": {
+      "embroidered-floral-towel": {
         weight: 46,
-        reason:
-          "Golden spiced-ochre velvet complements natural clay and warm oak.",
+        reason: "Blush Petal embroidery softens earthy pairings.",
       },
-      "oatmeal-slub-cotton": {
-        weight: 34,
-        reason:
-          "Warm oatmeal cotton balances rich terracotta and rust tones.",
+      "tufted-geometric-type1": {
+        weight: 38,
+        reason: "Boho tufted geometric (waitlist) echoes woven earth tones.",
       },
     },
-    materialHints: ["linen", "boucle", "gauze", "velvet"],
-    colorHints: ["terracotta", "rust", "clay", "ochre"],
+    materialHints: ["basketweave", "plush", "tufted", "embroidered"],
+    colorHints: ["khaki", "brown", "green", "blush"],
     refinements: [
-      'Earthy 14" × 22" lumbar',
-      "Breathable terracotta linen",
-      "Add neutral oatmeal base",
-      "Under $60 earthy picks",
+      'Earthy 18" × 18"',
+      "Khaki basketweave",
+      "Palm plush",
+      "Under $50 woven picks",
     ],
   },
 ];
@@ -704,7 +587,7 @@ const COLOR_GROUPS: ColorGroup[] = [
       "alabaster",
       "snow",
     ],
-    catalogTerms: ["ivory", "oatmeal", "flax"],
+    catalogTerms: ["ivory", "offwhite", "off white", "daisy", "natural"],
   },
 ];
 
@@ -716,18 +599,33 @@ interface MaterialGroup {
 
 const MATERIAL_GROUPS: MaterialGroup[] = [
   {
+    label: "Basketweave",
+    queryTerms: ["basketweave", "quilted", "grid", "woven"],
+    catalogTerms: ["basketweave"],
+  },
+  {
+    label: "Plush",
+    queryTerms: ["plush", "soft", "tuft", "tufted", "fuzzy"],
+    catalogTerms: ["plush", "tuft"],
+  },
+  {
+    label: "Embroidered",
+    queryTerms: ["embroidered", "embroidery", "floral", "towel"],
+    catalogTerms: ["embroidered", "embroidery"],
+  },
+  {
     label: "Linen",
-    queryTerms: ["linen", "flax"],
-    catalogTerms: ["linen", "flax"],
+    queryTerms: ["linen", "flax", "stripe", "striped"],
+    catalogTerms: ["linen", "striped"],
   },
   {
     label: "Cotton",
-    queryTerms: ["cotton", "slub"],
-    catalogTerms: ["cotton", "slub"],
+    queryTerms: ["cotton", "waffle"],
+    catalogTerms: ["cotton", "waffle"],
   },
   {
     label: "Velvet",
-    queryTerms: ["velvet", "plush", "pile"],
+    queryTerms: ["velvet", "pile"],
     catalogTerms: ["velvet"],
   },
   {
@@ -745,7 +643,6 @@ const MATERIAL_GROUPS: MaterialGroup[] = [
       "looped",
       "sherpa",
       "teddy",
-      "fuzzy",
     ],
     catalogTerms: ["bouclé", "boucle"],
   },
@@ -761,7 +658,7 @@ const MATERIAL_GROUPS: MaterialGroup[] = [
   },
   {
     label: "Cotton Matelassé",
-    queryTerms: ["matelasse", "matelassé", "jacquard", "quilted", "diamond"],
+    queryTerms: ["matelasse", "matelassé", "jacquard", "diamond"],
     catalogTerms: ["matelassé", "matelasse", "jacquard"],
   },
 ];
@@ -1420,9 +1317,9 @@ export function runSemanticStylist(
         : "";
     summary = `Filtered our natural-fiber catalog${sizeSuffix}${priceSuffix} to highlight ${highlightNames}.`;
     suggestedRefinements = [
-      'Only 20" × 20" sizes',
+      'Only 18" × 18" sizes',
       "Cozy winter textures",
-      "Breathable summer linen",
+      "Floral embroidery",
       "Minimalist neutrals",
     ];
   } else if (insertLabels.length > 0) {
@@ -1783,7 +1680,7 @@ function hydrateValidatedLlmResponse(
             "Christmas theme",
             "Summer vibes",
             "Minimalist neutrals",
-            '14" × 22" lumbar covers',
+            '18" × 18" covers',
           ],
     covers: hydratedCovers,
   };

@@ -50,8 +50,8 @@ export function ProductsTab({
     material: "",
     closureType: "Concealed YKK Brass Zipper",
     careInstructions: "Machine wash cold gentle; line dry.",
-    roomImageUrl: "/images/covers/meadow-washed-linen.png",
-    fabricImageUrl: "/images/fabrics/linen-sage.png",
+    roomImageUrl: "/images/covers/basketweave-khaki.png",
+    fabricImageUrl: "/images/fabrics/basketweave-khaki.png",
     isActive: true,
     isFeatured: false,
   });
@@ -62,12 +62,12 @@ export function ProductsTab({
   const [newVariant, setNewVariant] = useState({
     sku: "",
     name: "",
-    sizeLabel: '20" × 20"',
-    colorName: "Warm Ivory",
-    colorHex: "#F2ECE1",
+    sizeLabel: '18" × 18"',
+    colorName: "Khaki",
+    colorHex: "#C9B896",
     material: "",
-    priceDollars: "48.00",
-    stockQuantity: "20",
+    priceDollars: "42.00",
+    stockQuantity: "3",
     imageUrl: "",
     fabricCloseUpUrl: "",
   });

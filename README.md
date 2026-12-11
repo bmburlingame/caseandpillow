@@ -79,7 +79,7 @@ Database migrations and catalog seeding are explicit CLI commands (seeding never
 # 1. Apply versioned SQL migrations (idempotent)
 npm run db:migrate
 
-# 2. Seed initial catalog: 4 seasons, 3 inserts, 12 cover styles (20 variants, 20 fit rules),
+# 2. Seed Faire first-buy catalog (18" inserts GD18/DL18, basketweave/plush/floral covers, OOS waitlist),
 #    and the Quarterly Cover Club plan with 9 pricing tiers (idempotent)
 npm run db:seed
 
@@ -138,7 +138,7 @@ The repository includes a production-ready Render Blueprint ([`render.yaml`](ren
 Catalog seeding and admin creation remain explicit (never auto-run on container boot). Once the first deploy succeeds, open **Render Dashboard → `caseandpillow` → Shell** and run:
 
 ```bash
-# 1. Seed initial catalog (4 seasons, 3 inserts, 12 cover styles, Quarterly Cover Club)
+# 1. Seed Faire catalog (4 seasons, GD18/DL18 inserts, real cover SKUs, Quarterly Cover Club)
 node scripts/seed.mjs
 
 # 2. Create an admin user for /admin (idempotent; re-run to rotate password)

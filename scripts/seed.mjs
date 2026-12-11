@@ -1,4 +1,17 @@
 #!/usr/bin/env node
+/**
+ * Case & Pillow catalog seed — Faire first-buy inventory (2026-12-10).
+ *
+ * Wholesale costs (for admin notes / future cost fields):
+ * - Basketweave covers: $5.19 each
+ * - Plush covers (daisy / palm / rabbit): $5.54 each
+ * - Embroidered floral MZY02225: $6.29 each
+ * - Feather GD18: $9.15 / insert ($18.30 per 2-pack)
+ * - Down-alt DL18: $7.80 / insert ($15.60 per 2-pack)
+ * - OOS Claire/Amelia: $17.50; VHC 85100 set: $9.90; TYPE1 ~$10.75; Delmar $12
+ *
+ * Fit: every ~17.7"/18" cover → GD18 + DL18 only. VHC 24×24 → INS-24X24 only.
+ */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,705 +113,526 @@ function buildClientConfig() {
   };
 }
 
+const FIT_18 = ["GD18", "DL18"];
+const FIT_NOTE_18 =
+  'Finished ~17.7" (size M) envelope — fits 18" × 18" inserts only (GD18 feather or DL18 down-alternative).';
+
 const SEASONS = [
   {
     slug: "spring",
     name: "Spring",
-    headline: "Washed Linen & Soft Garden Clay",
+    headline: "Embroidered florals & daisy plush",
     description:
-      "Airy Belgian linens, breathable slub cottons, and sun-washed botanical hues crafted to lighten living spaces after winter.",
+      "Fresh botanical embroidery and soft daisy plush covers sized for 18\" inserts — lighten sofas after winter.",
     shipmentWindowLabel: "Ships mid-March",
     heroImageUrl: "/images/season-spring.png",
-    paletteHexes: ["#7D8A6B", "#DDD3C2", "#C98C78", "#F7F4EE"],
+    paletteHexes: ["#6F8F6A", "#E8B84A", "#F7F4EE", "#C47A6A"],
     displayOrder: 1,
   },
   {
     slug: "summer",
     name: "Summer",
-    headline: "Sunbaked Terracotta & Coastal Weaves",
+    headline: "Palm tuft & sunlit basketweave",
     description:
-      "Crisp yarn-dyed stripes, heavyweight sun-dried linen, and sculpted matelassé textures made for long, bright afternoons.",
+      "Palm-motif plush and bright basketweave colorways (yellow, green) for breezy, sunlit rooms.",
     shipmentWindowLabel: "Ships mid-June",
     heroImageUrl: "/images/season-summer.png",
-    paletteHexes: ["#8FA3B3", "#B66345", "#F2ECE1", "#E3DACB"],
+    paletteHexes: ["#4F7A4A", "#E8D27A", "#A8B892", "#F2ECE1"],
     displayOrder: 2,
   },
   {
     slug: "fall",
     name: "Fall",
-    headline: "Brushed Wool, Ochre Velvet & Bouclé",
+    headline: "Khaki, brown & woven neutrals",
     description:
-      "Tactile herringbone weaves, matte cotton velvet, and cozy rust bouclé that bring hearthside warmth to any sofa.",
+      "Warm khaki and brown basketweave grids plus textured OOS linen favorites for hearthside layering.",
     shipmentWindowLabel: "Ships mid-September",
     heroImageUrl: "/images/season-fall.png",
-    paletteHexes: ["#5E674C", "#B8833E", "#9F5137", "#EFEAE0"],
+    paletteHexes: ["#C9B896", "#9C7B5C", "#8B6F4E", "#EFEAE0"],
     displayOrder: 3,
   },
   {
     slug: "winter",
     name: "Winter",
-    headline: "Alpine Bouclé, Deep Moss & Corduroy",
+    headline: "Off-white, gray & rabbit plush",
     description:
-      "Plush deep-pile velvet, heavy winter ivory bouclé, and wide-wale corduroy tailored for restorative evenings indoors.",
+      "Quiet OffWhite and Gray basketweave with rabbit-flower plush for soft winter seating.",
     shipmentWindowLabel: "Ships early December",
     heroImageUrl: "/images/season-winter.png",
-    paletteHexes: ["#ECE6DA", "#3E4D3B", "#4E3E35", "#25221E"],
+    paletteHexes: ["#F4F0E8", "#B8B6B1", "#C9897A", "#25221E"],
     displayOrder: 4,
   },
 ];
 
 const INSERTS = [
   {
-    productSlug: "insert-18x18-square",
-    variantSlug: "18x18-square-down-alternative",
-    sku: "INS-18X18",
-    name: '18" × 18" Square Down-Alternative Insert',
-    subtitle: "Crisp, hypoallergenic loft for accent chairs & compact sofas",
+    productSlug: "insert-18x18-feather",
+    variantSlug: "18x18-feather-95-5",
+    sku: "GD18",
+    name: '18" × 18" Feather 95/5 Insert',
+    subtitle: "Borden Textile feather blend — sold as single inserts from 2-packs",
     sizeLabel: '18" × 18"',
     widthInches: 18,
     heightInches: 18,
     shape: "square",
-    fillMaterial: "Hypoallergenic Micro-Denier Down Alternative",
-    material: "233-Thread-Count Organic Cotton Cambric Shell",
-    priceCents: 2800,
-    stockQuantity: 45,
-    imageUrl: "/images/insert-square.png",
-    description:
-      "Engineered with resilient, cloud-soft micro-denier fill inside a double-stitched organic cotton shell. Holds a tailored karate-chop silhouette without flattening.",
-    careInstructions:
-      "Machine wash cold on gentle cycle with mild detergent. Tumble dry low with wool dryer balls until thoroughly dry.",
-  },
-  {
-    productSlug: "insert-20x20-classic-square",
-    variantSlug: "20x20-classic-square-feather-down",
-    sku: "INS-20X20",
-    name: '20" × 20" Classic Square Feather-Down Insert',
-    subtitle: "Our signature living-room foundation with sink-in drape",
-    sizeLabel: '20" × 20"',
-    widthInches: 20,
-    heightInches: 20,
-    shape: "square",
-    fillMaterial: "90/10 RDS-Certified Duck Feather & Down Blend",
-    material: "260-Thread-Count Downproof Cotton Twill Shell",
-    priceCents: 3600,
-    stockQuantity: 50,
-    imageUrl: "/images/insert-square-20.png",
-    description:
-      "Generously overfilled by 10% with ethically sourced 90/10 feather and down so every 20×20 Case & Pillow cover looks full to the corners for years.",
-    careInstructions:
-      "Fluff regularly and air in indirect sunlight. Spot clean or professional launder only; tumble dry low with dryer balls.",
-  },
-  {
-    productSlug: "insert-14x22-lumbar",
-    variantSlug: "14x22-lumbar-support",
-    sku: "INS-14X22",
-    name: '14" × 22" Lumbar Support Insert',
-    subtitle: "Structured lower-back support for sectionals, beds & benches",
-    sizeLabel: '14" × 22" Lumbar',
-    widthInches: 22,
-    heightInches: 14,
-    shape: "lumbar",
-    fillMaterial: "High-Resilience Down-Alternative & Feather Core",
-    material: "240-Thread-Count Organic Cotton Sateen Shell",
+    fillMaterial: "95% Feather / 5% Down",
+    material: "Downproof Cotton Shell",
     priceCents: 3200,
-    stockQuantity: 30,
-    imageUrl: "/images/insert-lumbar.png",
+    stockQuantity: 10,
+    imageUrl: "/images/inserts/feather-18.png",
     description:
-      "Weighted for balanced ergonomic support while maintaining relaxed visual warmth at the center of a sofa or layered on a bed.",
+      "Single 18\" × 18\" feather insert (sourced as GD18 2PK 95/5 from Borden Textile; wholesale ~$9.15 each). Soft sink-in loft for tailored 17.7\" covers.",
     careInstructions:
-      "Machine wash cold on delicate cycle. Tumble dry low with clean tennis or wool dryer balls until completely dry.",
+      "Fluff regularly. Spot clean or professional launder; tumble dry low with dryer balls until thoroughly dry.",
   },
+  {
+    productSlug: "insert-18x18-down-alternative",
+    variantSlug: "18x18-down-alternative",
+    sku: "DL18",
+    name: '18" × 18" Down-Alternative Insert',
+    subtitle: "Hypoallergenic loft — sold as single inserts from 2-packs",
+    sizeLabel: '18" × 18"',
+    widthInches: 18,
+    heightInches: 18,
+    shape: "square",
+    fillMaterial: "Hypoallergenic Down Alternative",
+    material: "Cotton Cambric Shell",
+    priceCents: 2800,
+    stockQuantity: 10,
+    imageUrl: "/images/inserts/down-alt-18.png",
+    description:
+      "Single 18\" × 18\" down-alternative insert (sourced as DL18 2PK from Borden Textile; wholesale ~$7.80 each). Crisp, resilient fill for everyday covers.",
+    careInstructions:
+      "Machine wash cold on gentle cycle. Tumble dry low with wool dryer balls until thoroughly dry.",
+  },
+  {
+    productSlug: "insert-24x24-square",
+    variantSlug: "24x24-square-placeholder",
+    sku: "INS-24X24",
+    name: '24" × 24" Square Insert',
+    subtitle: "Placeholder for 24×24 covers — currently unavailable",
+    sizeLabel: '24" × 24"',
+    widthInches: 24,
+    heightInches: 24,
+    shape: "square",
+    fillMaterial: "Down Alternative (when restocked)",
+    material: "Cotton Shell",
+    priceCents: 4200,
+    stockQuantity: 0,
+    imageUrl: "/images/inserts/square-24-oos.png",
+    description:
+      "Placeholder 24\" insert for VHC waffle-weave 24×24 covers. Not stocked in the first Faire buy — listed so fit rules stay explicit (no 18\" pairing).",
+    careInstructions: "Care instructions provided when restocked.",
+  },
+];
+
+const BASKETWEAVE_COLORS = [
+  { key: "OffWhite", hex: "#F4F0E8", image: "basketweave-offwhite", fabric: "basketweave-offwhite" },
+  { key: "Khaki", hex: "#C9B896", image: "basketweave-khaki", fabric: "basketweave-khaki" },
+  { key: "Gray", hex: "#B8B6B1", image: "basketweave-gray", fabric: "basketweave-gray" },
+  { key: "Yellow", hex: "#E8D27A", image: "basketweave-yellow", fabric: "basketweave-yellow" },
+  { key: "Green", hex: "#A8B892", image: "basketweave-green", fabric: "basketweave-green" },
+  { key: "Brown", hex: "#9C7B5C", image: "basketweave-brown", fabric: "basketweave-brown" },
 ];
 
 const COVERS = [
-  // ---- SPRING ----
   {
-    slug: "meadow-washed-linen",
-    name: "Meadow Washed Linen Cover",
-    subtitle: "Stonewashed Belgian flax with relaxed drape",
+    slug: "minimalist-basketweave",
+    name: "Minimalist Basketweave Cover",
+    subtitle: "Quilted grid / basketweave — MKS America size M (~17.7\")",
     description:
-      "Garment-washed in small batches for an effortlessly lived-in softness that grows richer with every wash. Finished with a knife-edge seam and concealed brass zipper.",
+      "Modern decorative pillow cover with a quilted basketweave grid. Finished ~17.7\" (size M); fits 18\" inserts only. Vendor MKS America; wholesale $5.19. Retail $42.",
+    season: "fall",
+    material: "Basketweave Polyester Blend",
+    closureType: "Concealed Zipper",
+    careInstructions: "Spot clean or gentle machine wash cold; hang dry.",
+    roomImageUrl: "/images/covers/basketweave-khaki.png",
+    fabricImageUrl: "/images/fabrics/basketweave-khaki.png",
+    isFeatured: true,
+    variants: BASKETWEAVE_COLORS.map((c) => ({
+      sku: `MZY02230-${c.key}-M`,
+      name: `Minimalist Basketweave — ${c.key}`,
+      sizeLabel: '17.7" × 17.7" (fits 18")',
+      widthInches: 17.7,
+      heightInches: 17.7,
+      shape: "square",
+      colorName: c.key,
+      colorHex: c.hex,
+      material: "Basketweave Polyester Blend",
+      priceCents: 4200,
+      stockQuantity: 3,
+      isActive: true,
+      imageUrl: `/images/covers/${c.image}.png`,
+      fabricCloseUpUrl: `/images/fabrics/${c.fabric}.png`,
+      fitsInsertSkus: FIT_18,
+      fitNote: FIT_NOTE_18,
+    })),
+  },
+  {
+    slug: "plush-daisy",
+    name: "Daisy Plush Cover",
+    subtitle: "Tufted daisy motif plush — ~17.72\"",
+    description:
+      "Soft plush cover with raised daisy centers. Size ~17.72\" square; fits 18\" inserts only. Wholesale $5.54. Retail $44.",
     season: "spring",
-    material: "Belgian Washed Linen",
-    closureType: "Concealed YKK Brass Zipper",
-    careInstructions:
-      "Machine wash cold with like colors on gentle cycle. Line dry or tumble dry low; warm iron if desired.",
-    roomImageUrl: "/images/covers/meadow-washed-linen.png",
-    fabricImageUrl: "/images/fabrics/linen-sage.png",
+    material: "Plush Polyester",
+    closureType: "Concealed Zipper",
+    careInstructions: "Spot clean; gentle cold wash if needed; air dry.",
+    roomImageUrl: "/images/covers/plush-daisy.png",
+    fabricImageUrl: "/images/fabrics/plush-cream.png",
     isFeatured: true,
     variants: [
       {
-        sku: "COV-MEADOW-18",
-        name: 'Meadow Washed Linen — 18" Square',
-        sizeLabel: '18" × 18"',
-        widthInches: 18,
-        heightInches: 18,
+        sku: "MZY02226-Daisy-M",
+        name: "Daisy Plush — White / Yellow",
+        sizeLabel: '17.72" × 17.72" (fits 18")',
+        widthInches: 17.72,
+        heightInches: 17.72,
         shape: "square",
-        colorName: "Sage Olive",
-        colorHex: "#7D8A6B",
-        material: "Belgian Washed Linen",
+        colorName: "White Daisy",
+        colorHex: "#F7F4EE",
+        material: "Plush Polyester",
         priceCents: 4400,
-        stockQuantity: 24,
+        stockQuantity: 3,
         isActive: true,
-        imageUrl: "/images/covers/meadow-washed-linen.png",
-        fabricCloseUpUrl: "/images/fabrics/linen-sage.png",
-        fitsInsertSkus: ["INS-18X18"],
-        fitNote: 'Tailored 17.5" finished envelope for crisp 18" × 18" corner fill.',
-      },
-      {
-        sku: "COV-MEADOW-20",
-        name: 'Meadow Washed Linen — 20" Classic Square',
-        sizeLabel: '20" × 20"',
-        widthInches: 20,
-        heightInches: 20,
-        shape: "square",
-        colorName: "Sage Olive",
-        colorHex: "#7D8A6B",
-        material: "Belgian Washed Linen",
-        priceCents: 4800,
-        stockQuantity: 32,
-        isActive: true,
-        imageUrl: "/images/covers/meadow-washed-linen.png",
-        fabricCloseUpUrl: "/images/fabrics/linen-sage.png",
-        fitsInsertSkus: ["INS-20X20"],
-        fitNote: 'Tailored 19.5" finished envelope for plush 20" × 20" drape.',
+        imageUrl: "/images/covers/plush-daisy.png",
+        fabricCloseUpUrl: "/images/fabrics/plush-cream.png",
+        fitsInsertSkus: FIT_18,
+        fitNote: FIT_NOTE_18,
       },
     ],
   },
   {
-    slug: "oatmeal-slub-cotton",
-    name: "Oatmeal Slub Cotton Cover",
-    subtitle: "Organic textured weave in warm unbleached neutral",
+    slug: "plush-palm",
+    name: "Palm Tuft Plush Cover",
+    subtitle: "Green palm / tuft plush — ~17.72\"",
     description:
-      "Loomed from thick-and-thin organic cotton yarns that lend quiet architectural texture to neutral palettes. Effortlessly pairs with every seasonal shade.",
-    season: "spring",
-    material: "Organic Slub Cotton",
-    closureType: "Hidden Bottom Zipper",
-    careInstructions:
-      "Machine wash cold gentle. Reshape while damp and lay flat or tumble dry low.",
-    roomImageUrl: "/images/covers/oatmeal-slub-cotton.png",
-    fabricImageUrl: "/images/fabrics/cotton-oatmeal.png",
+      "Plush cover with palm-leaf tuft motif in green. Size ~17.72\"; fits 18\" inserts only. Wholesale $5.54. Retail $44.",
+    season: "summer",
+    material: "Plush Polyester",
+    closureType: "Concealed Zipper",
+    careInstructions: "Spot clean; gentle cold wash if needed; air dry.",
+    roomImageUrl: "/images/covers/plush-palm.png",
+    fabricImageUrl: "/images/fabrics/plush-cream.png",
     isFeatured: true,
     variants: [
       {
-        sku: "COV-OATMEAL-18",
-        name: 'Oatmeal Slub Cotton — 18" Square',
-        sizeLabel: '18" × 18"',
-        widthInches: 18,
-        heightInches: 18,
+        sku: "MZY02226-Palm-M",
+        name: "Palm Tuft Plush — Green",
+        sizeLabel: '17.72" × 17.72" (fits 18")',
+        widthInches: 17.72,
+        heightInches: 17.72,
         shape: "square",
-        colorName: "Warm Oatmeal",
-        colorHex: "#DDD3C2",
-        material: "Organic Slub Cotton",
-        priceCents: 3800,
-        stockQuantity: 28,
+        colorName: "Palm Green",
+        colorHex: "#4F7A4A",
+        material: "Plush Polyester",
+        priceCents: 4400,
+        stockQuantity: 3,
         isActive: true,
-        imageUrl: "/images/covers/oatmeal-slub-cotton.png",
-        fabricCloseUpUrl: "/images/fabrics/cotton-oatmeal.png",
-        fitsInsertSkus: ["INS-18X18"],
-        fitNote: 'Cut for a snug, structured 18" × 18" fit.',
-      },
-      {
-        sku: "COV-OATMEAL-20",
-        name: 'Oatmeal Slub Cotton — 20" Classic Square',
-        sizeLabel: '20" × 20"',
-        widthInches: 20,
-        heightInches: 20,
-        shape: "square",
-        colorName: "Warm Oatmeal",
-        colorHex: "#DDD3C2",
-        material: "Organic Slub Cotton",
-        priceCents: 4200,
-        stockQuantity: 36,
-        isActive: true,
-        imageUrl: "/images/covers/oatmeal-slub-cotton.png",
-        fabricCloseUpUrl: "/images/fabrics/cotton-oatmeal.png",
-        fitsInsertSkus: ["INS-20X20"],
-        fitNote: 'Cut for a lofty 20" × 20" feather-down fill.',
+        imageUrl: "/images/covers/plush-palm.png",
+        fabricCloseUpUrl: "/images/fabrics/plush-cream.png",
+        fitsInsertSkus: FIT_18,
+        fitNote: FIT_NOTE_18,
       },
     ],
   },
   {
-    slug: "blush-clay-gauze",
-    name: "Blush Clay Gauze Cover",
-    subtitle: "Airy four-ply cotton gauze in sun-warmed clay",
+    slug: "plush-rabbit-flower-bow",
+    name: "Rabbit Flower Bow Plush Cover",
+    subtitle: "MZY02226 rabbit floral plush — ~17.72\"",
     description:
-      "Woven in soft double-layer cotton gauze with a naturally crinkled hand feel. Adds understated terracotta warmth without visual heaviness.",
-    season: "spring",
-    material: "Double-Weave Cotton Gauze",
-    closureType: "Concealed Side Zipper",
-    careInstructions:
-      "Machine wash cold in mesh laundry bag. Tumble dry low; do not iron to preserve natural gauze texture.",
-    roomImageUrl: "/images/covers/blush-clay-gauze.png",
-    fabricImageUrl: "/images/fabrics/gauze-clay.png",
-    isFeatured: false,
+      "Rabbit Flower Bow Pattern plush cover (MZY02226-A_Rabbit-M). Size ~17.72\"; fits 18\" inserts only. Wholesale $5.54. Retail $44.",
+    season: "winter",
+    material: "Plush Polyester",
+    closureType: "Concealed Zipper",
+    careInstructions: "Spot clean; gentle cold wash if needed; air dry.",
+    roomImageUrl: "/images/covers/plush-rabbit.png",
+    fabricImageUrl: "/images/fabrics/plush-cream.png",
+    isFeatured: true,
     variants: [
       {
-        sku: "COV-BLUSH-1422",
-        name: 'Blush Clay Gauze — 14" × 22" Lumbar',
-        sizeLabel: '14" × 22" Lumbar',
-        widthInches: 22,
-        heightInches: 14,
-        shape: "lumbar",
-        colorName: "Soft Clay",
-        colorHex: "#C98C78",
-        material: "Double-Weave Cotton Gauze",
-        priceCents: 4200,
-        stockQuantity: 22,
+        sku: "MZY02226-A_Rabbit-M",
+        name: "Rabbit Flower Bow — Blush",
+        sizeLabel: '17.72" × 17.72" (fits 18")',
+        widthInches: 17.72,
+        heightInches: 17.72,
+        shape: "square",
+        colorName: "Rabbit Blush",
+        colorHex: "#C9897A",
+        material: "Plush Polyester",
+        priceCents: 4400,
+        stockQuantity: 3,
         isActive: true,
-        imageUrl: "/images/covers/blush-clay-gauze.png",
-        fabricCloseUpUrl: "/images/fabrics/gauze-clay.png",
-        fitsInsertSkus: ["INS-14X22"],
-        fitNote: 'Tailored exclusively for our 14" × 22" Lumbar Support Insert.',
+        imageUrl: "/images/covers/plush-rabbit.png",
+        fabricCloseUpUrl: "/images/fabrics/plush-cream.png",
+        fitsInsertSkus: FIT_18,
+        fitNote: FIT_NOTE_18,
+      },
+    ],
+  },
+  {
+    slug: "embroidered-floral-towel",
+    name: "Embroidered Floral Cover",
+    subtitle: "Modern minimalist towel embroidery — MZY02225",
+    description:
+      "Towel-embroidered floral pillow cover (MZY02225). Size ~17.72\"; fits 18\" inserts only. Wholesale $6.29. Retail $46.",
+    season: "spring",
+    material: "Embroidered Cotton Blend",
+    closureType: "Concealed Zipper",
+    careInstructions: "Gentle cold wash inside out; hang dry; do not iron embroidery.",
+    roomImageUrl: "/images/covers/embroidered-floral-02.png",
+    fabricImageUrl: "/images/fabrics/embroidered-sage.png",
+    isFeatured: true,
+    variants: [
+      {
+        sku: "MZY02225-Color_02-M",
+        name: "Embroidered Floral — Color 02 Sage Bloom",
+        sizeLabel: '17.72" × 17.72" (fits 18")',
+        widthInches: 17.72,
+        heightInches: 17.72,
+        shape: "square",
+        colorName: "Sage Bloom",
+        colorHex: "#6F8F6A",
+        material: "Embroidered Cotton Blend",
+        priceCents: 4600,
+        stockQuantity: 3,
+        isActive: true,
+        imageUrl: "/images/covers/embroidered-floral-02.png",
+        fabricCloseUpUrl: "/images/fabrics/embroidered-sage.png",
+        fitsInsertSkus: FIT_18,
+        fitNote: FIT_NOTE_18,
       },
       {
-        sku: "COV-BLUSH-18",
-        name: 'Blush Clay Gauze — 18" Square',
-        sizeLabel: '18" × 18"',
-        widthInches: 18,
-        heightInches: 18,
+        sku: "MZY02225-Color_03-M",
+        name: "Embroidered Floral — Color 03 Blush Petal",
+        sizeLabel: '17.72" × 17.72" (fits 18")',
+        widthInches: 17.72,
+        heightInches: 17.72,
         shape: "square",
-        colorName: "Soft Clay",
-        colorHex: "#C98C78",
-        material: "Double-Weave Cotton Gauze",
-        priceCents: 4000,
-        stockQuantity: 16,
+        colorName: "Blush Petal",
+        colorHex: "#C47A6A",
+        material: "Embroidered Cotton Blend",
+        priceCents: 4600,
+        stockQuantity: 3,
         isActive: true,
-        imageUrl: "/images/covers/blush-clay-gauze.png",
-        fabricCloseUpUrl: "/images/fabrics/gauze-clay.png",
-        fitsInsertSkus: ["INS-18X18"],
-        fitNote: 'Tailored for 18" × 18" square down-alternative inserts.',
+        imageUrl: "/images/covers/embroidered-floral-03.png",
+        fabricCloseUpUrl: "/images/fabrics/embroidered-sage.png",
+        fitsInsertSkus: FIT_18,
+        fitNote: FIT_NOTE_18,
+      },
+      {
+        sku: "MZY02225-Color_04-M",
+        name: "Embroidered Floral — Color 04 Navy Stem",
+        sizeLabel: '17.72" × 17.72" (fits 18")',
+        widthInches: 17.72,
+        heightInches: 17.72,
+        shape: "square",
+        colorName: "Navy Stem",
+        colorHex: "#4A5E7A",
+        material: "Embroidered Cotton Blend",
+        priceCents: 4600,
+        stockQuantity: 3,
+        isActive: true,
+        imageUrl: "/images/covers/embroidered-floral-04.png",
+        fabricCloseUpUrl: "/images/fabrics/embroidered-sage.png",
+        fitsInsertSkus: FIT_18,
+        fitNote: FIT_NOTE_18,
       },
     ],
   },
 
-  // ---- SUMMER ----
+  // ---- OUT OF STOCK (listed, stock=0) ----
   {
-    slug: "coastal-stripe-linen",
-    name: "Coastal Stripe Linen Cover",
-    subtitle: "Yarn-dyed chambray and ivory ticking stripe",
+    slug: "vhc-waffle-weave-24",
+    name: "VHC Waffle Weave Cover Set",
+    subtitle: "Natural waffle weave 24×24 set/2 — does not fit 18\" inserts",
     description:
-      "Woven from dyed-before-looming European flax yarns for crisp, fade-resistant stripes. Designed to anchor bright summer seating.",
-    season: "summer",
-    material: "Yarn-Dyed Linen",
-    closureType: "Concealed YKK Brass Zipper",
-    careInstructions:
-      "Machine wash cold on gentle cycle. Line dry in shade to keep stripes crisp.",
-    roomImageUrl: "/images/covers/coastal-stripe-linen.png",
-    fabricImageUrl: "/images/fabrics/linen-chambray.png",
-    isFeatured: true,
+      "VHC Brands Waffle Weave Natural Pillow Cover Set/2 (SKU 85100). Size 24×24 only — requires 24\" inserts; not compatible with 18\" inserts. Wholesale $9.90/set. Currently out of stock.",
+    season: "fall",
+    material: "Waffle Weave Cotton",
+    closureType: "Concealed Zipper",
+    careInstructions: "Machine wash cold gentle; tumble dry low.",
+    roomImageUrl: "/images/covers/vhc-waffle-24.png",
+    fabricImageUrl: "/images/fabrics/waffle-natural.png",
+    isFeatured: false,
     variants: [
       {
-        sku: "COV-COASTAL-1422",
-        name: 'Coastal Stripe Linen — 14" × 22" Lumbar',
-        sizeLabel: '14" × 22" Lumbar',
-        widthInches: 22,
-        heightInches: 14,
-        shape: "lumbar",
-        colorName: "Ivory & Chambray",
-        colorHex: "#8FA3B3",
-        material: "Yarn-Dyed Linen",
-        priceCents: 4600,
-        stockQuantity: 25,
-        isActive: true,
-        imageUrl: "/images/covers/coastal-stripe-linen.png",
-        fabricCloseUpUrl: "/images/fabrics/linen-chambray.png",
-        fitsInsertSkus: ["INS-14X22"],
-        fitNote: 'Horizontal ticking stripe cut specifically for 14" × 22" Lumbar.',
-      },
-      {
-        sku: "COV-COASTAL-20",
-        name: 'Coastal Stripe Linen — 20" Classic Square',
-        sizeLabel: '20" × 20"',
-        widthInches: 20,
-        heightInches: 20,
+        sku: "85100",
+        name: "VHC Waffle Weave — Natural 24×24",
+        sizeLabel: '24" × 24"',
+        widthInches: 24,
+        heightInches: 24,
         shape: "square",
-        colorName: "Ivory & Chambray",
-        colorHex: "#8FA3B3",
-        material: "Yarn-Dyed Linen",
+        colorName: "Natural",
+        colorHex: "#E8DFD0",
+        material: "Waffle Weave Cotton",
         priceCents: 4800,
-        stockQuantity: 19,
+        stockQuantity: 0,
         isActive: true,
-        imageUrl: "/images/covers/coastal-stripe-linen.png",
-        fabricCloseUpUrl: "/images/fabrics/linen-chambray.png",
-        fitsInsertSkus: ["INS-20X20"],
-        fitNote: 'Tailored square cover for 20" × 20" Classic Square insert.',
+        imageUrl: "/images/covers/vhc-waffle-24.png",
+        fabricCloseUpUrl: "/images/fabrics/waffle-natural.png",
+        fitsInsertSkus: ["INS-24X24"],
+        fitNote:
+          '24×24 cover — fits 24" inserts only. Does not fit 18" inserts (GD18 / DL18).',
       },
     ],
   },
   {
-    slug: "sunbaked-terracotta-linen",
-    name: "Sunbaked Terracotta Linen Cover",
-    subtitle: "Heavyweight 290gsm Mediterranean flax",
+    slug: "claire-stripe-linen",
+    name: "Claire Pillow Cover",
+    subtitle: "Cotton & Crate striped linen — 18×18",
     description:
-      "Rich earth-pigmented heavyweight linen with substantial drape and tailored flange stitching. A warm focal point across sunlit sofas.",
+      "Claire striped linen pillow cover (PC-LAY-D08-18x18) from Cotton & Crate. Fits 18\" inserts. Wholesale $17.50. Retail $48. Currently out of stock.",
     season: "summer",
-    material: "Heavyweight Linen",
-    closureType: "Concealed YKK Brass Zipper",
-    careInstructions:
-      "Machine wash cold separately on gentle cycle. Tumble dry low or line dry.",
-    roomImageUrl: "/images/covers/sunbaked-terracotta-linen.png",
-    fabricImageUrl: "/images/fabrics/linen-terracotta.png",
-    isFeatured: true,
+    material: "Striped Linen",
+    closureType: "Concealed Zipper",
+    careInstructions: "Dry clean or gentle cold wash; line dry.",
+    roomImageUrl: "/images/covers/claire-stripe.png",
+    fabricImageUrl: "/images/fabrics/stripe-linen.png",
+    isFeatured: false,
     variants: [
       {
-        sku: "COV-TERRA-20",
-        name: 'Sunbaked Terracotta Linen — 20" Classic Square',
-        sizeLabel: '20" × 20"',
-        widthInches: 20,
-        heightInches: 20,
-        shape: "square",
-        colorName: "Sunbaked Terracotta",
-        colorHex: "#B66345",
-        material: "Heavyweight Linen",
-        priceCents: 5200,
-        stockQuantity: 28,
-        isActive: true,
-        imageUrl: "/images/covers/sunbaked-terracotta-linen.png",
-        fabricCloseUpUrl: "/images/fabrics/linen-terracotta.png",
-        fitsInsertSkus: ["INS-20X20"],
-        fitNote: 'Precision tailored for our 20" × 20" Classic Square insert.',
-      },
-      {
-        sku: "COV-TERRA-18-LTD",
-        name: 'Sunbaked Terracotta — Limited 18"',
+        sku: "PC-LAY-D08-18x18",
+        name: "Claire — Striped Linen 18×18",
         sizeLabel: '18" × 18"',
         widthInches: 18,
         heightInches: 18,
         shape: "square",
-        colorName: "Sunbaked Terracotta",
-        colorHex: "#B66345",
-        material: "Heavyweight Linen",
+        colorName: "Claire Stripe",
+        colorHex: "#7A8FA3",
+        material: "Striped Linen",
+        priceCents: 4800,
+        stockQuantity: 0,
+        isActive: true,
+        imageUrl: "/images/covers/claire-stripe.png",
+        fabricCloseUpUrl: "/images/fabrics/stripe-linen.png",
+        fitsInsertSkus: FIT_18,
+        fitNote: FIT_NOTE_18,
+      },
+    ],
+  },
+  {
+    slug: "amelia-stripe-linen",
+    name: "Amelia Pillow Cover",
+    subtitle: "Cotton & Crate striped linen — 18×18",
+    description:
+      "Amelia striped linen pillow cover (PC-LAY-D06-18X18) from Cotton & Crate. Fits 18\" inserts. Wholesale $17.50. Retail $48. Currently out of stock.",
+    season: "summer",
+    material: "Striped Linen",
+    closureType: "Concealed Zipper",
+    careInstructions: "Dry clean or gentle cold wash; line dry.",
+    roomImageUrl: "/images/covers/amelia-stripe.png",
+    fabricImageUrl: "/images/fabrics/stripe-linen.png",
+    isFeatured: false,
+    variants: [
+      {
+        sku: "PC-LAY-D06-18X18",
+        name: "Amelia — Striped Linen 18×18",
+        sizeLabel: '18" × 18"',
+        widthInches: 18,
+        heightInches: 18,
+        shape: "square",
+        colorName: "Amelia Stripe",
+        colorHex: "#A67C5D",
+        material: "Striped Linen",
+        priceCents: 4800,
+        stockQuantity: 0,
+        isActive: true,
+        imageUrl: "/images/covers/amelia-stripe.png",
+        fabricCloseUpUrl: "/images/fabrics/stripe-linen.png",
+        fitsInsertSkus: FIT_18,
+        fitNote: FIT_NOTE_18,
+      },
+    ],
+  },
+  {
+    slug: "tufted-geometric-type1",
+    name: "Tufted Geometric Cover",
+    subtitle: "Boho diamond tuft + tassels — TYPE1",
+    description:
+      "Tufted geometric / TYPE1 single pillowcase (CWMM7705-TYPE1-Single-pillowcase). Boho diamond tufts with tassels. Assumed 18\" fit. Wholesale ~$10.75. Currently out of stock.",
+    season: "fall",
+    material: "Tufted Cotton Blend",
+    closureType: "Concealed Zipper / Tassel Trim",
+    careInstructions: "Spot clean preferred; gentle cold wash; air dry.",
+    roomImageUrl: "/images/covers/tufted-type1.png",
+    fabricImageUrl: "/images/fabrics/tufted-boho.png",
+    isFeatured: false,
+    variants: [
+      {
+        sku: "CWMM7705-TYPE1-Single-pillowcase",
+        name: "Tufted Geometric TYPE1",
+        sizeLabel: '18" × 18"',
+        widthInches: 18,
+        heightInches: 18,
+        shape: "square",
+        colorName: "Natural Tuft",
+        colorHex: "#EFE6DA",
+        material: "Tufted Cotton Blend",
         priceCents: 4600,
         stockQuantity: 0,
         isActive: true,
-        imageUrl: "/images/covers/sunbaked-terracotta-linen.png",
-        fabricCloseUpUrl: "/images/fabrics/linen-terracotta.png",
-        fitsInsertSkus: ["INS-18X18"],
-        fitNote: 'Small-batch 18" × 18" edition — currently sold out until next dye lot.',
+        imageUrl: "/images/covers/tufted-type1.png",
+        fabricCloseUpUrl: "/images/fabrics/tufted-boho.png",
+        fitsInsertSkus: FIT_18,
+        fitNote: FIT_NOTE_18,
       },
     ],
   },
   {
-    slug: "ivory-matelasse-weave",
-    name: "Ivory Matelassé Weave Cover",
-    subtitle: "Sculpted quilted-effect cotton jacquard",
+    slug: "delmar-wave-tuft",
+    name: "Delmar Wave Tuft Cover",
+    subtitle: "Modern eclectic wavy tuft — 18×18",
     description:
-      "Lofty matelassé weave crafted in Portugal for dimensional light-and-shadow texture that elevates bright, minimalist arrangements.",
-    season: "summer",
-    material: "Textured Cotton Matelassé",
-    closureType: "Hidden Bottom Zipper",
-    careInstructions:
-      "Machine wash cold gentle cycle. Tumble dry low; do not bleach.",
-    roomImageUrl: "/images/covers/ivory-matelasse-weave.png",
-    fabricImageUrl: "/images/fabrics/matelasse-ivory.png",
+      "Delmar Decor Modern Eclectic Throw Pillow Cover 18×18 (TPC3-BRN and colorways). Wavy tuft texture. Fits 18\" inserts. Wholesale $12. Currently out of stock.",
+    season: "fall",
+    material: "Tufted Polyester Blend",
+    closureType: "Concealed Zipper",
+    careInstructions: "Spot clean; gentle cold wash; air dry.",
+    roomImageUrl: "/images/covers/delmar-wave.png",
+    fabricImageUrl: "/images/fabrics/tufted-boho.png",
     isFeatured: false,
     variants: [
       {
-        sku: "COV-MATELASSE-18",
-        name: 'Ivory Matelassé Weave — 18" Square',
+        sku: "TPC3-BRN",
+        name: "Delmar Wave Tuft — Brown",
         sizeLabel: '18" × 18"',
         widthInches: 18,
         heightInches: 18,
         shape: "square",
-        colorName: "Warm Ivory",
-        colorHex: "#F2ECE1",
-        material: "Textured Cotton Matelassé",
+        colorName: "Brown",
+        colorHex: "#6B5344",
+        material: "Tufted Polyester Blend",
         priceCents: 4400,
-        stockQuantity: 21,
+        stockQuantity: 0,
         isActive: true,
-        imageUrl: "/images/covers/ivory-matelasse-weave.png",
-        fabricCloseUpUrl: "/images/fabrics/matelasse-ivory.png",
-        fitsInsertSkus: ["INS-18X18"],
-        fitNote: 'Structured jacquard tailored for 18" × 18" inserts.',
-      },
-      {
-        sku: "COV-MATELASSE-20",
-        name: 'Ivory Matelassé Weave — 20" Classic Square',
-        sizeLabel: '20" × 20"',
-        widthInches: 20,
-        heightInches: 20,
-        shape: "square",
-        colorName: "Warm Ivory",
-        colorHex: "#F2ECE1",
-        material: "Textured Cotton Matelassé",
-        priceCents: 4800,
-        stockQuantity: 26,
-        isActive: true,
-        imageUrl: "/images/covers/ivory-matelasse-weave.png",
-        fabricCloseUpUrl: "/images/fabrics/matelasse-ivory.png",
-        fitsInsertSkus: ["INS-20X20"],
-        fitNote: 'Structured jacquard tailored for 20" × 20" inserts.',
-      },
-    ],
-  },
-
-  // ---- FALL ----
-  {
-    slug: "olive-herringbone-wool",
-    name: "Olive Herringbone Wool Cover",
-    subtitle: "Brushed merino-cotton twill in autumn olive",
-    description:
-      "Softly brushed herringbone wool blend that delivers heritage tailoring without itch. Engineered exclusively for our generous 20×20 feather-down insert.",
-    season: "fall",
-    material: "Brushed Wool Blend",
-    closureType: "Concealed Antique Brass Zipper",
-    careInstructions:
-      "Dry clean recommended, or gentle cold hand wash with wool detergent and dry flat.",
-    roomImageUrl: "/images/covers/olive-herringbone-wool.png",
-    fabricImageUrl: "/images/fabrics/wool-olive.png",
-    isFeatured: true,
-    variants: [
-      {
-        sku: "COV-OLIVEWOOL-20",
-        name: 'Olive Herringbone Wool — 20" Classic Square',
-        sizeLabel: '20" × 20"',
-        widthInches: 20,
-        heightInches: 20,
-        shape: "square",
-        colorName: "Muted Olive",
-        colorHex: "#5E674C",
-        material: "Brushed Wool Blend",
-        priceCents: 5800,
-        stockQuantity: 18,
-        isActive: true,
-        imageUrl: "/images/covers/olive-herringbone-wool.png",
-        fabricCloseUpUrl: "/images/fabrics/wool-olive.png",
-        fitsInsertSkus: ["INS-20X20"],
-        fitNote: 'Tailored exclusively for our 20" × 20" Classic Square insert.',
-      },
-    ],
-  },
-  {
-    slug: "spiced-ochre-velvet",
-    name: "Spiced Ochre Velvet Cover",
-    subtitle: "Matte Italian cotton velvet with warm luster",
-    description:
-      "Short-pile matte cotton velvet dyed in golden ochre. Catches low autumn light softly while resisting crushing.",
-    season: "fall",
-    material: "Matte Cotton Velvet",
-    closureType: "Hidden Seam Zipper",
-    careInstructions:
-      "Spot clean with damp cloth or dry clean. Steam lightly from reverse to refresh pile.",
-    roomImageUrl: "/images/covers/spiced-ochre-velvet.png",
-    fabricImageUrl: "/images/fabrics/velvet-ochre.png",
-    isFeatured: true,
-    variants: [
-      {
-        sku: "COV-OCHRE-18",
-        name: 'Spiced Ochre Velvet — 18" Square',
-        sizeLabel: '18" × 18"',
-        widthInches: 18,
-        heightInches: 18,
-        shape: "square",
-        colorName: "Spiced Ochre",
-        colorHex: "#B8833E",
-        material: "Matte Cotton Velvet",
-        priceCents: 5000,
-        stockQuantity: 15,
-        isActive: true,
-        imageUrl: "/images/covers/spiced-ochre-velvet.png",
-        fabricCloseUpUrl: "/images/fabrics/velvet-ochre.png",
-        fitsInsertSkus: ["INS-18X18"],
-        fitNote: 'Tailored exclusively for our 18" × 18" Square insert.',
-      },
-    ],
-  },
-  {
-    slug: "canyon-boucle-lumbar",
-    name: "Canyon Bouclé Lumbar Cover",
-    subtitle: "Looped rust-terracotta bouclé with organic cotton back",
-    description:
-      "Tactile, richly flecked bouclé face backed in breathable cotton twill for everyday durability. Designed as the signature autumn centerpiece lumbar.",
-    season: "fall",
-    material: "Looped Bouclé",
-    closureType: "Concealed Bottom Zipper",
-    careInstructions:
-      "Spot clean or dry clean only to maintain sculpted bouclé loops.",
-    roomImageUrl: "/images/covers/canyon-boucle-lumbar.png",
-    fabricImageUrl: "/images/fabrics/boucle-rust.png",
-    isFeatured: false,
-    variants: [
-      {
-        sku: "COV-CANYON-1422",
-        name: 'Canyon Bouclé — 14" × 22" Lumbar',
-        sizeLabel: '14" × 22" Lumbar',
-        widthInches: 22,
-        heightInches: 14,
-        shape: "lumbar",
-        colorName: "Rust Terracotta",
-        colorHex: "#9F5137",
-        material: "Looped Bouclé",
-        priceCents: 5400,
-        stockQuantity: 14,
-        isActive: true,
-        imageUrl: "/images/covers/canyon-boucle-lumbar.png",
-        fabricCloseUpUrl: "/images/fabrics/boucle-rust.png",
-        fitsInsertSkus: ["INS-14X22"],
-        fitNote: 'Tailored exclusively for our 14" × 22" Lumbar Support Insert.',
-      },
-    ],
-  },
-
-  // ---- WINTER ----
-  {
-    slug: "alpine-ivory-boucle",
-    name: "Alpine Ivory Bouclé Cover",
-    subtitle: "Plush heavyweight winter-white bouclé",
-    description:
-      "Dense, snow-soft bouclé yarn woven for winter sanctuary seating. Adds sculptural warmth without competing with holiday or evergreen accents.",
-    season: "winter",
-    material: "Heavyweight Bouclé",
-    closureType: "Concealed YKK Brass Zipper",
-    careInstructions:
-      "Dry clean or cold hand wash gently. Lay flat to dry away from direct heat.",
-    roomImageUrl: "/images/covers/alpine-ivory-boucle.png",
-    fabricImageUrl: "/images/fabrics/boucle-ivory.png",
-    isFeatured: true,
-    variants: [
-      {
-        sku: "COV-ALPINE-18",
-        name: 'Alpine Ivory Bouclé — 18" Square',
-        sizeLabel: '18" × 18"',
-        widthInches: 18,
-        heightInches: 18,
-        shape: "square",
-        colorName: "Winter Ivory",
-        colorHex: "#ECE6DA",
-        material: "Heavyweight Bouclé",
-        priceCents: 5200,
-        stockQuantity: 20,
-        isActive: true,
-        imageUrl: "/images/covers/alpine-ivory-boucle.png",
-        fabricCloseUpUrl: "/images/fabrics/boucle-ivory.png",
-        fitsInsertSkus: ["INS-18X18"],
-        fitNote: 'Sized for 18" × 18" Square insert with lofty corner tension.',
-      },
-      {
-        sku: "COV-ALPINE-20",
-        name: 'Alpine Ivory Bouclé — 20" Classic Square',
-        sizeLabel: '20" × 20"',
-        widthInches: 20,
-        heightInches: 20,
-        shape: "square",
-        colorName: "Winter Ivory",
-        colorHex: "#ECE6DA",
-        material: "Heavyweight Bouclé",
-        priceCents: 5600,
-        stockQuantity: 24,
-        isActive: true,
-        imageUrl: "/images/covers/alpine-ivory-boucle.png",
-        fabricCloseUpUrl: "/images/fabrics/boucle-ivory.png",
-        fitsInsertSkus: ["INS-20X20"],
-        fitNote: 'Sized for 20" × 20" Classic Square feather-down insert.',
-      },
-    ],
-  },
-  {
-    slug: "forest-moss-velvet",
-    name: "Forest Moss Velvet Cover",
-    subtitle: "Deep evergreen plush cotton velvet",
-    description:
-      "Sumptuous deep-moss cotton velvet with subtle corded piping along every edge. Anchors winter rooms with quiet depth.",
-    season: "winter",
-    material: "Plush Cotton Velvet",
-    closureType: "Hidden Seam Zipper",
-    careInstructions:
-      "Dry clean recommended. Refresh pile with gentle vertical steam.",
-    roomImageUrl: "/images/covers/forest-moss-velvet.png",
-    fabricImageUrl: "/images/fabrics/velvet-moss.png",
-    isFeatured: true,
-    variants: [
-      {
-        sku: "COV-MOSS-20",
-        name: 'Forest Moss Velvet — 20" Classic Square',
-        sizeLabel: '20" × 20"',
-        widthInches: 20,
-        heightInches: 20,
-        shape: "square",
-        colorName: "Deep Moss",
-        colorHex: "#3E4D3B",
-        material: "Plush Cotton Velvet",
-        priceCents: 5800,
-        stockQuantity: 22,
-        isActive: true,
-        imageUrl: "/images/covers/forest-moss-velvet.png",
-        fabricCloseUpUrl: "/images/fabrics/velvet-moss.png",
-        fitsInsertSkus: ["INS-20X20"],
-        fitNote: 'Tailored exclusively for our 20" × 20" Classic Square insert.',
-      },
-    ],
-  },
-  {
-    slug: "espresso-ribbed-corduroy",
-    name: "Espresso Ribbed Corduroy Cover",
-    subtitle: "8-wale brushed cotton corduroy in rich espresso",
-    description:
-      "Generously ribbed heritage corduroy that brings architectural lines and plush warmth to winter lounges.",
-    season: "winter",
-    material: "Wide-Wale Corduroy",
-    closureType: "Concealed Antique Brass Zipper",
-    careInstructions:
-      "Machine wash cold inside out on gentle cycle. Tumble dry low.",
-    roomImageUrl: "/images/covers/espresso-ribbed-corduroy.png",
-    fabricImageUrl: "/images/fabrics/corduroy-espresso.png",
-    isFeatured: false,
-    variants: [
-      {
-        sku: "COV-ESPRESSO-1422",
-        name: 'Espresso Ribbed Corduroy — 14" × 22" Lumbar',
-        sizeLabel: '14" × 22" Lumbar',
-        widthInches: 22,
-        heightInches: 14,
-        shape: "lumbar",
-        colorName: "Warm Espresso",
-        colorHex: "#4E3E35",
-        material: "Wide-Wale Corduroy",
-        priceCents: 4600,
-        stockQuantity: 17,
-        isActive: true,
-        imageUrl: "/images/covers/espresso-ribbed-corduroy.png",
-        fabricCloseUpUrl: "/images/fabrics/corduroy-espresso.png",
-        fitsInsertSkus: ["INS-14X22"],
-        fitNote: 'Tailored for 14" × 22" Lumbar Support Insert.',
-      },
-      {
-        sku: "COV-ESPRESSO-18",
-        name: 'Espresso Ribbed Corduroy — 18" Square',
-        sizeLabel: '18" × 18"',
-        widthInches: 18,
-        heightInches: 18,
-        shape: "square",
-        colorName: "Warm Espresso",
-        colorHex: "#4E3E35",
-        material: "Wide-Wale Corduroy",
-        priceCents: 4600,
-        stockQuantity: 19,
-        isActive: true,
-        imageUrl: "/images/covers/espresso-ribbed-corduroy.png",
-        fabricCloseUpUrl: "/images/fabrics/corduroy-espresso.png",
-        fitsInsertSkus: ["INS-18X18"],
-        fitNote: 'Tailored for 18" × 18" Square Down-Alternative Insert.',
+        imageUrl: "/images/covers/delmar-wave.png",
+        fabricCloseUpUrl: "/images/fabrics/tufted-boho.png",
+        fitsInsertSkus: FIT_18,
+        fitNote: FIT_NOTE_18,
       },
     ],
   },
 ];
 
-// Quarterly subscription pricing per insert size × covers per shipment (1, 2, 4)
+// Quarterly subscription pricing — 18" inserts only (feather + down-alt)
 const SUBSCRIPTION_TIERS = [
-  // 18" x 18"
-  { insertSku: "INS-18X18", coversPerShipment: 1, priceCentsPerQuarter: 3900, savingsPercent: 12 },
-  { insertSku: "INS-18X18", coversPerShipment: 2, priceCentsPerQuarter: 7400, savingsPercent: 16 },
-  { insertSku: "INS-18X18", coversPerShipment: 4, priceCentsPerQuarter: 13800, savingsPercent: 22 },
-  // 20" x 20"
-  { insertSku: "INS-20X20", coversPerShipment: 1, priceCentsPerQuarter: 4400, savingsPercent: 12 },
-  { insertSku: "INS-20X20", coversPerShipment: 2, priceCentsPerQuarter: 8400, savingsPercent: 16 },
-  { insertSku: "INS-20X20", coversPerShipment: 4, priceCentsPerQuarter: 15600, savingsPercent: 22 },
-  // 14" x 22" Lumbar
-  { insertSku: "INS-14X22", coversPerShipment: 1, priceCentsPerQuarter: 4100, savingsPercent: 12 },
-  { insertSku: "INS-14X22", coversPerShipment: 2, priceCentsPerQuarter: 7800, savingsPercent: 16 },
-  { insertSku: "INS-14X22", coversPerShipment: 4, priceCentsPerQuarter: 14600, savingsPercent: 22 },
+  { insertSku: "GD18", coversPerShipment: 1, priceCentsPerQuarter: 3900, savingsPercent: 12 },
+  { insertSku: "GD18", coversPerShipment: 2, priceCentsPerQuarter: 7400, savingsPercent: 16 },
+  { insertSku: "GD18", coversPerShipment: 4, priceCentsPerQuarter: 13800, savingsPercent: 22 },
+  { insertSku: "DL18", coversPerShipment: 1, priceCentsPerQuarter: 3600, savingsPercent: 12 },
+  { insertSku: "DL18", coversPerShipment: 2, priceCentsPerQuarter: 6800, savingsPercent: 16 },
+  { insertSku: "DL18", coversPerShipment: 4, priceCentsPerQuarter: 12800, savingsPercent: 22 },
 ];
+
+const KEEP_PRODUCT_SLUGS = new Set([
+  ...INSERTS.map((i) => i.productSlug),
+  ...COVERS.map((c) => c.slug),
+]);
+const KEEP_SKUS = new Set([
+  ...INSERTS.map((i) => i.sku),
+  ...COVERS.flatMap((c) => c.variants.map((v) => v.sku)),
+]);
 
 async function seed() {
   loadEnvIfMissing();
@@ -840,7 +674,7 @@ async function seed() {
       );
     }
 
-    // 2. Upsert Inserts (product + variant) and collect insertVariantId by SKU
+    // 2. Upsert Inserts
     const insertVariantIdBySku = new Map();
     for (const ins of INSERTS) {
       const prodRes = await client.query(
@@ -931,7 +765,7 @@ async function seed() {
       insertVariantIdBySku.set(ins.sku, varRes.rows[0].id);
     }
 
-    // 3. Upsert Covers (12 cover products, their variants, and explicit variant_fit_rules)
+    // 3. Upsert Covers + rebuild fit rules per cover variant
     let coverVariantCount = 0;
     let fitRuleCount = 0;
     for (const cover of COVERS) {
@@ -1022,6 +856,11 @@ async function seed() {
         const coverVariantId = varRes.rows[0].id;
         coverVariantCount += 1;
 
+        await client.query(
+          `DELETE FROM variant_fit_rules WHERE cover_variant_id = $1`,
+          [coverVariantId]
+        );
+
         for (const insertSku of variant.fitsInsertSkus) {
           const insertVariantId = insertVariantIdBySku.get(insertSku);
           if (!insertVariantId) {
@@ -1041,7 +880,34 @@ async function seed() {
       }
     }
 
-    // 4. Upsert Quarterly Subscription Plan ("Seasonal Cover Club") + Tiers
+    // 4. Deactivate legacy demo products / variants not in this Faire catalog
+    await client.query(
+      `
+      UPDATE product_variants
+      SET is_active = FALSE, updated_at = NOW()
+      WHERE sku <> ALL($1::text[])
+      `,
+      [Array.from(KEEP_SKUS)]
+    );
+    await client.query(
+      `
+      UPDATE products
+      SET is_active = FALSE, updated_at = NOW()
+      WHERE slug <> ALL($1::text[])
+      `,
+      [Array.from(KEEP_PRODUCT_SLUGS)]
+    );
+    await client.query(
+      `
+      DELETE FROM variant_fit_rules vfr
+      USING product_variants cv
+      WHERE vfr.cover_variant_id = cv.id
+        AND cv.sku <> ALL($1::text[])
+      `,
+      [Array.from(KEEP_SKUS)]
+    );
+
+    // 5. Upsert Quarterly Subscription Plan + Tiers (18" only)
     const nextBillingDate = new Date();
     nextBillingDate.setUTCMonth(nextBillingDate.getUTCMonth() + 3);
     nextBillingDate.setUTCDate(1);
@@ -1056,7 +922,7 @@ async function seed() {
       VALUES (
         'seasonal-cover-club',
         'Seasonal Cover Club',
-        'Receive freshly curated seasonal pillow covers every quarter tailored to the exact insert size you already own. Skip any season, pause, or cancel anytime with one click.',
+        'Receive freshly curated seasonal pillow covers every quarter tailored to your 18" insert. Skip any season, pause, or cancel anytime with one click.',
         3,
         TRUE,
         'Ships with next seasonal drop (mid-March)',
@@ -1078,6 +944,16 @@ async function seed() {
       [nextBillingDate.toISOString()]
     );
     const planId = planRes.rows[0].id;
+
+    const keepInsertIds = Array.from(insertVariantIdBySku.values());
+    await client.query(
+      `
+      DELETE FROM subscription_plan_tiers
+      WHERE plan_id = $1
+        AND insert_variant_id <> ALL($2::uuid[])
+      `,
+      [planId, keepInsertIds]
+    );
 
     for (const tier of SUBSCRIPTION_TIERS) {
       const insertVariantId = insertVariantIdBySku.get(tier.insertSku);
@@ -1107,7 +983,7 @@ async function seed() {
 
     await client.query("COMMIT");
     console.log(
-      `[seed] complete: ${SEASONS.length} seasons, ${INSERTS.length} inserts, ${COVERS.length} cover products (${coverVariantCount} variants, ${fitRuleCount} explicit fit rules), 1 quarterly subscription plan (${SUBSCRIPTION_TIERS.length} tiers).`
+      `[seed] Faire catalog complete: ${SEASONS.length} seasons, ${INSERTS.length} inserts, ${COVERS.length} cover products (${coverVariantCount} variants, ${fitRuleCount} explicit fit rules), 1 quarterly plan (${SUBSCRIPTION_TIERS.length} tiers). Legacy demo SKUs deactivated.`
     );
   } catch (err) {
     await client.query("ROLLBACK");
